@@ -42,3 +42,8 @@ export function nearestSwara(cents: number, raga: Raga): { note: Note; offset: n
 }
 
 export const label = (n: Note) => (n.octave < 0 ? '.'.repeat(-n.octave) : '') + n.swara + "'".repeat(Math.max(0, n.octave));
+
+/** The 12 distinct pitch positions; names that share a pitch are listed once. */
+export const POSITIONS: SwaraId[] = ['S','R1','R2','R3','G3','M1','M2','P','D1','D2','D3','N3'];
+const SHARED: Partial<Record<SwaraId, SwaraId>> = { R2: 'G1', R3: 'G2', D2: 'N1', D3: 'N2' };
+export const positionName = (s: SwaraId) => (SHARED[s] ? `${s}/${SHARED[s]}` : s);

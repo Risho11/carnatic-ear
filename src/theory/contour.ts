@@ -4,8 +4,9 @@ import { noteCents, parseNote, ragaSwaras } from './tuning';
 export interface ContourPoint { t: number; cents: number }
 export interface Contour { points: ContourPoint[]; duration: number; spans: { start: number; end: number; note: string }[] }
 
-export const BEAT_SECONDS = 0.6;
+export const BEAT_SECONDS = 0.45;
 const STEP = 0.01;
+const KAMPITA_CYCLE = 0.18; // seconds
 
 /**
  * Turns a prayoga into a timed pitch curve, used both for playback and as the target on the graph.
@@ -35,9 +36,10 @@ export function renderContour(prayoga: Prayoga, raga: Raga): Contour {
 function shape(tag: GamakaTag, t: number, length: number, target: number, from: number, below: number, above: number) {
   const ease = (x: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
   switch (tag) {
-    case 'kampita': { // oscillate between the swara and part-way down to its lower neighbour
-      const depth = (target - below) * 0.6;
-      return target - depth * (1 - Math.cos(2 * Math.PI * 4.5 * t)) / 2;
+    case 'kampita': { // two quick shakes toward the lower neighbour, then settle on the swara
+      const x = t / KAMPITA_CYCLE;
+      if (x >= 2) return target;
+      return target - (target - below) * 0.5 * (1 - Math.cos(2 * Math.PI * x)) / 2;
     }
     case 'jaru': return from + (target - from) * ease(t / (length * 0.5));
     case 'nokku': return above + (target - above) * ease(t / 0.12);

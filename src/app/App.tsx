@@ -9,7 +9,7 @@ import { Button } from '../components/ui';
 import { pickSwara, type Misses } from '../exercises/spotter/identify';
 import { scoreAttempt, type Score } from '../exercises/spotter/scoring';
 import {
-  KATTAIS, RAGAS, holdContour, hzToCents, label, melakarta, nearestSwara, ragaSwaras, renderContour,
+  CHROMATIC, KATTAIS, POSITIONS, RAGAS, holdContour, positionName, hzToCents, label, melakarta, nearestSwara, ragaSwaras, renderContour,
   type Contour, type Prayoga, type SwaraId,
 } from '../theory';
 import { useMic } from './useMic';
@@ -35,6 +35,8 @@ export function App() {
   const raga = useMemo(() => RAGAS.find((r) => r.id === ragaId) ?? melakarta(+ragaId.slice(5)), [ragaId]);
   const saHz = KATTAIS[kattai].hz;
   const swaras = useMemo(() => ragaSwaras(raga), [raga]);
+  // The mystery game covers every pitch, so its graph and readout do too.
+  const scale = mode === 'hear' ? CHROMATIC : raga;
 
   const frames = useRef<PitchFrame[]>([]);
   const attempt = useRef<Attempt | null>(null);
@@ -59,8 +61,8 @@ export function App() {
     if (frame.time - lastReadout.current > 0.12) {
       lastReadout.current = frame.time;
       if (!frame.hz) return setLive(null);
-      const { note, offset } = nearestSwara(hzToCents(frame.hz, saHz), raga);
-      setLive({ name: label(note), cents: Math.round(offset), hz: frame.hz });
+      const { note, offset } = nearestSwara(hzToCents(frame.hz, saHz), scale);
+      setLive({ name: mode === 'hear' ? positionName(note.swara) : label(note), cents: Math.round(offset), hz: frame.hz });
     }
   });
 
@@ -97,7 +99,7 @@ export function App() {
   }, [raga, kattai]);
 
   const nextMystery = () => {
-    const next = pickSwara(swaras, misses.current, mystery ?? undefined);
+    const next = pickSwara(POSITIONS, misses.current, mystery ?? undefined);
     setMystery(next);
     setGuess(null);
     play(holdContour(next, raga, 1.8));
@@ -129,7 +131,7 @@ export function App() {
   const switchMode = (next: Mode) => { quiet(); setMode(next); };
   const singMystery = () => { select({ note: mystery! }); setMode('sing'); };
 
-  const pad = mode === 'sing' ? [...swaras, "S'"] : swaras;
+  const pad: string[] = mode === 'sing' ? [...swaras, "S'"] : POSITIONS;
   const chosen = 'note' in choice ? choice.note : null;
 
   return (
@@ -143,7 +145,7 @@ export function App() {
       </div>
 
       <section className="relative min-h-56 flex-1 rounded-card bg-surface p-2">
-        <div className="absolute inset-2"><PitchGraph raga={raga} saHz={saHz} target={target} attempt={attempt} frames={frames} /></div>
+        <div className="absolute inset-2"><PitchGraph raga={scale} saHz={saHz} target={target} attempt={attempt} frames={frames} /></div>
         {live && (
           <div className="pointer-events-none absolute right-3 top-2 text-right tabular-nums">
             <div className="font-display text-3xl text-voice">{live.name}</div>
@@ -156,12 +158,12 @@ export function App() {
         {mic.error || (mode === 'hear' ? (
           !mystery ? 'Listen to Sa, then play a mystery swara.'
           : !guess ? 'Which swara was that?'
-          : guess === mystery ? `Yes, ${mystery}. (${tally.right}/${tally.total})`
-          : `It was ${mystery}, not ${guess}. Compare them. (${tally.right}/${tally.total})`
+          : guess === mystery ? `Yes, ${positionName(mystery)}. (${tally.right}/${tally.total})`
+          : `It was ${positionName(mystery)}, not ${positionName(guess)}. Compare them. (${tally.right}/${tally.total})`
         ) : singing ? 'Sing now…'
           : result === 'quiet' ? 'I did not hear enough. Sing a little longer or louder.'
           : result ? <Feedback score={result} />
-          : <>Sing <strong className="font-display text-2xl text-saffron">{chosen ?? 'the phrase'}</strong>{'prayoga' in choice && choice.prayoga.flavor ? ` · ${choice.prayoga.flavor}` : ''}</>)}
+          : <>Sing <strong className="font-display text-2xl text-saffron">{chosen ? (swaras.includes(chosen as SwaraId) || chosen === "S'" ? chosen : positionName(chosen as SwaraId)) : 'the phrase'}</strong>{'prayoga' in choice && choice.prayoga.flavor ? ` · ${choice.prayoga.flavor}` : ''}</>)}
       </p>
 
       {mode === 'sing' && raga.prayogas.length > 0 && (
@@ -182,7 +184,7 @@ export function App() {
             <Button key={s} tone={tone} className="font-display text-xl" disabled={mode === 'hear' && !mystery}
               onClick={() => mode === 'sing' ? select({ note: s })
                 : guess ? play(holdContour(s as SwaraId, raga, 1.2)) : answer(s as SwaraId)}>
-              {s}
+              {mode === 'hear' ? positionName(s as SwaraId) : s}
             </Button>
           );
         })}
@@ -193,7 +195,7 @@ export function App() {
           <Button onClick={() => play(holdContour('S', raga, 1.5))}>Hear Sa</Button>
           <Button disabled={!mystery} onClick={() => play(holdContour(mystery!, raga, 1.8))}>Replay</Button>
           <Button tone="primary" onClick={nextMystery}>{mystery ? 'Next' : 'Play'}</Button>
-          {guess && <Button className="col-span-3" onClick={singMystery}>Now sing {mystery}</Button>}
+          {guess && <Button className="col-span-3" onClick={singMystery}>Now sing {positionName(mystery!)}</Button>}
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-2">

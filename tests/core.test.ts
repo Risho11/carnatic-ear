@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createYin } from '../src/audio/pitch/yin';
 import { pickSwara } from '../src/exercises/spotter/identify';
 import { scoreAttempt } from '../src/exercises/spotter/scoring';
-import { RAGAS, RATIOS, holdContour, melakarta, nearestSwara, parseNote, ragaSwaras, renderContour } from '../src/theory';
+import { POSITIONS, RAGAS, RATIOS, holdContour, melakarta, nearestSwara, parseNote, ragaSwaras, renderContour } from '../src/theory';
 
 const tone = (hz: number, sr = 48000) =>
   Float32Array.from({ length: 2048 }, (_, i) => 0.5 * Math.sin((2 * Math.PI * hz * i) / sr) + 0.25 * Math.sin((4 * Math.PI * hz * i) / sr));
@@ -21,6 +21,12 @@ describe('theory', () => {
     expect(RATIOS.G2).toBe(RATIOS.R3);
     expect(RATIOS.N1).toBe(RATIOS.D2);
     expect(RATIOS.N2).toBe(RATIOS.D3);
+  });
+  it('has 12 distinct positions and kampita that settles', () => {
+    expect(new Set(POSITIONS.map((s) => RATIOS[s])).size).toBe(12);
+    const c = renderContour({ id: 'k', notes: [{ note: 'G3', beats: 2, gamaka: 'kampita' }] }, RAGAS[0]);
+    const late = c.points.filter((p) => p.t > 0.4);
+    expect(late.every((p) => Math.abs(p.cents - 1200 * Math.log2(5 / 4)) < 0.01)).toBe(true);
   });
   it('builds melakartas', () => {
     expect(melakarta(1).arohanam).toEqual(['S', 'R1', 'G1', 'M1', 'P', 'D1', 'N1', "S'"]);

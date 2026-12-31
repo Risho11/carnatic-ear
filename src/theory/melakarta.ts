@@ -1,4 +1,5 @@
 import type { Raga, SwaraId } from './types';
+import { POSITIONS } from './tuning';
 
 const NAMES = ('Kanakangi,Ratnangi,Ganamurti,Vanaspati,Manavati,Tanarupi,Senavati,Hanumatodi,Dhenuka,Natakapriya,Kokilapriya,Rupavati,' +
   'Gayakapriya,Vakulabharanam,Mayamalavagowla,Chakravakam,Suryakantam,Hatakambari,Jhankaradhvani,Natabhairavi,Keeravani,Kharaharapriya,Gourimanohari,Varunapriya,' +
@@ -21,3 +22,10 @@ export function melakarta(n: number): Raga {
     jeevaSwaras: [], nyasaSwaras: [], gamakaProfile: {}, prayogas: [],
   };
 }
+
+/** Every pitch position, for exercises that are not tied to a raga. */
+export const CHROMATIC: Raga = {
+  id: 'chromatic', name: 'All swaras', melakarta: 0,
+  arohanam: [...POSITIONS, "S'"], avarohanam: ["S'", ...[...POSITIONS].reverse()],
+  jeevaSwaras: [], nyasaSwaras: [], gamakaProfile: {}, prayogas: [],
+};
