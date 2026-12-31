@@ -1,0 +1,394 @@
+[
+  {
+    "id": "mohanam",
+    "name": "Mohanam",
+    "melakarta": 28,
+    "arohanam": [
+      "S",
+      "R2",
+      "G3",
+      "P",
+      "D2",
+      "S'"
+    ],
+    "avarohanam": [
+      "S'",
+      "D2",
+      "P",
+      "G3",
+      "R2",
+      "S"
+    ],
+    "jeevaSwaras": [
+      "G3",
+      "D2"
+    ],
+    "nyasaSwaras": [
+      "S",
+      "G3",
+      "P"
+    ],
+    "gamakaProfile": {
+      "S": [
+        "plain"
+      ],
+      "R2": [
+        "jaru"
+      ],
+      "G3": [
+        "kampita",
+        "jaru"
+      ],
+      "P": [
+        "plain"
+      ],
+      "D2": [
+        "kampita"
+      ]
+    },
+    "prayogas": [
+      {
+        "id": "mo-1",
+        "flavor": "Settling home through G3.",
+        "notes": [
+          {
+            "note": "G3",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          },
+          {
+            "note": "R2",
+            "beats": 1.0
+          },
+          {
+            "note": "S",
+            "beats": 2.0
+          }
+        ]
+      },
+      {
+        "id": "mo-2",
+        "flavor": "Lift to D2 and rest on P.",
+        "notes": [
+          {
+            "note": "G3",
+            "beats": 1.0
+          },
+          {
+            "note": "P",
+            "beats": 1.0
+          },
+          {
+            "note": "D2",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          },
+          {
+            "note": "P",
+            "beats": 2.0
+          }
+        ]
+      },
+      {
+        "id": "mo-3",
+        "flavor": "Open, wide climb and return.",
+        "notes": [
+          {
+            "note": "P",
+            "beats": 1.0
+          },
+          {
+            "note": "D2",
+            "beats": 1.0
+          },
+          {
+            "note": "S'",
+            "beats": 2.0,
+            "gamaka": "jaru"
+          },
+          {
+            "note": "D2",
+            "beats": 1.0
+          },
+          {
+            "note": "P",
+            "beats": 1.0
+          },
+          {
+            "note": "G3",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          }
+        ]
+      }
+    ],
+    "moodOrTime": [
+      "evening",
+      "auspicious"
+    ]
+  },
+  {
+    "id": "kalyani",
+    "name": "Kalyani",
+    "melakarta": 65,
+    "arohanam": [
+      "S",
+      "R2",
+      "G3",
+      "M2",
+      "P",
+      "D2",
+      "N3",
+      "S'"
+    ],
+    "avarohanam": [
+      "S'",
+      "N3",
+      "D2",
+      "P",
+      "M2",
+      "G3",
+      "R2",
+      "S"
+    ],
+    "jeevaSwaras": [
+      "G3",
+      "M2",
+      "N3"
+    ],
+    "nyasaSwaras": [
+      "G3",
+      "P",
+      "N3"
+    ],
+    "gamakaProfile": {
+      "S": [
+        "plain"
+      ],
+      "R2": [
+        "jaru"
+      ],
+      "G3": [
+        "kampita"
+      ],
+      "M2": [
+        "kampita"
+      ],
+      "P": [
+        "plain"
+      ],
+      "D2": [
+        "kampita"
+      ],
+      "N3": [
+        "jaru"
+      ]
+    },
+    "prayogas": [
+      {
+        "id": "ka-1",
+        "flavor": "Characteristic opening from mandra N3.",
+        "notes": [
+          {
+            "note": ".N3",
+            "beats": 1.0
+          },
+          {
+            "note": "R2",
+            "beats": 1.0
+          },
+          {
+            "note": "G3",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          }
+        ]
+      },
+      {
+        "id": "ka-2",
+        "flavor": "Bright M2 leading upward.",
+        "notes": [
+          {
+            "note": "G3",
+            "beats": 1.0
+          },
+          {
+            "note": "M2",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          },
+          {
+            "note": "D2",
+            "beats": 1.0
+          },
+          {
+            "note": "N3",
+            "beats": 2.0
+          }
+        ]
+      },
+      {
+        "id": "ka-3",
+        "flavor": "Graceful descent.",
+        "notes": [
+          {
+            "note": "N3",
+            "beats": 1.0
+          },
+          {
+            "note": "D2",
+            "beats": 1.0
+          },
+          {
+            "note": "P",
+            "beats": 2.0
+          },
+          {
+            "note": "M2",
+            "beats": 1.0
+          },
+          {
+            "note": "G3",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          }
+        ]
+      }
+    ],
+    "moodOrTime": [
+      "evening",
+      "grand"
+    ]
+  },
+  {
+    "id": "mayamalavagowla",
+    "name": "Mayamalavagowla",
+    "melakarta": 15,
+    "arohanam": [
+      "S",
+      "R1",
+      "G3",
+      "M1",
+      "P",
+      "D1",
+      "N3",
+      "S'"
+    ],
+    "avarohanam": [
+      "S'",
+      "N3",
+      "D1",
+      "P",
+      "M1",
+      "G3",
+      "R1",
+      "S"
+    ],
+    "jeevaSwaras": [
+      "G3",
+      "N3"
+    ],
+    "nyasaSwaras": [
+      "S",
+      "G3",
+      "P"
+    ],
+    "gamakaProfile": {
+      "S": [
+        "plain"
+      ],
+      "R1": [
+        "kampita"
+      ],
+      "G3": [
+        "plain"
+      ],
+      "M1": [
+        "kampita"
+      ],
+      "P": [
+        "plain"
+      ],
+      "D1": [
+        "kampita"
+      ],
+      "N3": [
+        "plain"
+      ]
+    },
+    "prayogas": [
+      {
+        "id": "ma-1",
+        "flavor": "Wide R1 to G3 leap.",
+        "notes": [
+          {
+            "note": "S",
+            "beats": 1.0
+          },
+          {
+            "note": "R1",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          },
+          {
+            "note": "G3",
+            "beats": 2.0
+          }
+        ]
+      },
+      {
+        "id": "ma-2",
+        "flavor": "D1 leaning on P.",
+        "notes": [
+          {
+            "note": "G3",
+            "beats": 1.0
+          },
+          {
+            "note": "M1",
+            "beats": 1.0
+          },
+          {
+            "note": "P",
+            "beats": 1.0
+          },
+          {
+            "note": "D1",
+            "beats": 2.0,
+            "gamaka": "kampita"
+          },
+          {
+            "note": "P",
+            "beats": 2.0
+          }
+        ]
+      },
+      {
+        "id": "ma-3",
+        "flavor": "N3 resolving to tara Sa.",
+        "notes": [
+          {
+            "note": "P",
+            "beats": 1.0
+          },
+          {
+            "note": "D1",
+            "beats": 1.0
+          },
+          {
+            "note": "N3",
+            "beats": 1.0
+          },
+          {
+            "note": "S'",
+            "beats": 2.0
+          }
+        ]
+      }
+    ],
+    "moodOrTime": [
+      "early morning",
+      "devotional"
+    ]
+  }
+]

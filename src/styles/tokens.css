@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+/* Single source of truth for the look. Canvas code reads these variables too (styles/theme.ts). */
+@theme static {
+  --color-bg: #16120f;
+  --color-surface: #201a16;
+  --color-raised: #2b231d;
+  --color-ink: #f4ece0;
+  --color-muted: #b8aa98;
+  --color-saffron: #e8a33d;
+  --color-voice: #6fd3c3;
+  --color-clay: #c96f4a;
+  --color-slate: #4a4d57;
+  --color-good: #9bc47a;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --radius-card: 1rem;
+  --spacing-touch: 3rem;
+}
+
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+button, select { min-height: var(--spacing-touch); cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
