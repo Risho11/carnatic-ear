@@ -4,7 +4,7 @@ import { noteCents, parseNote, ragaSwaras } from './tuning';
 export interface ContourPoint { t: number; cents: number }
 export interface Contour { points: ContourPoint[]; duration: number; spans: { start: number; end: number; note: string }[] }
 
-export const BEAT_SECONDS = 0.45;
+export const BEAT_SECONDS = 0.28;
 const STEP = 0.01;
 const KAMPITA_CYCLE = 0.14; // seconds
 const KAMPITA_ONSET = 0.08;
