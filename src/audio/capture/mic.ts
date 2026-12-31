@@ -17,8 +17,13 @@ registerProcessor('framer', class extends AudioWorkletProcessor {
   }
 });`;
 
-/** Starts listening; resolves to a stop function. */
-export async function startMic(onFrame: (frame: PitchFrame) => void): Promise<() => void> {
+export interface Mic {
+  stop(): void;
+  /** Starts capturing audio; call the returned function to finish and get the clip. */
+  record(): () => Promise<Blob>;
+}
+
+export async function startMic(onFrame: (frame: PitchFrame) => void): Promise<Mic> {
   const ctx = audioContext();
   // Browser voice processing distorts pitch and swallows sustained notes, so it stays off.
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -40,11 +45,23 @@ export async function startMic(onFrame: (frame: PitchFrame) => void): Promise<()
       worker!.postMessage({ samples: e.data, sampleRate: ctx.sampleRate, time: ctx.currentTime }, [e.data.buffer]);
     source.connect(framer);
     framer.connect(ctx.destination); // outputs silence; keeps the node processing
-    return () => {
-      source.disconnect();
-      framer.disconnect();
-      stream.getTracks().forEach((t) => t.stop());
-      worker!.terminate();
+    return {
+      stop() {
+        source.disconnect();
+        framer.disconnect();
+        stream.getTracks().forEach((t) => t.stop());
+        worker!.terminate();
+      },
+      record() {
+        const recorder = new MediaRecorder(stream);
+        const parts: Blob[] = [];
+        recorder.ondataavailable = (e) => parts.push(e.data);
+        recorder.start();
+        return () => new Promise<Blob>((resolve) => {
+          recorder.onstop = () => resolve(new Blob(parts, { type: recorder.mimeType }));
+          recorder.stop();
+        });
+      },
     };
   } catch (error) {
     stream.getTracks().forEach((t) => t.stop());

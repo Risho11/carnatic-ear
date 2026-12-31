@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createYin } from '../src/audio/pitch/yin';
+import { contourFromTrace } from '../src/exercises/recordings';
 import { pickSwara } from '../src/exercises/spotter/identify';
 import { scoreAttempt } from '../src/exercises/spotter/scoring';
 import { POSITIONS, RAGAS, RATIOS, holdContour, melakarta, nearestSwara, parseNote, ragaSwaras, renderContour } from '../src/theory';
@@ -49,6 +50,17 @@ describe('theory', () => {
     expect(note).toEqual({ swara: 'S', octave: 1 });
     expect(offset).toBeCloseTo(10);
   });
+});
+
+describe('recordings', () => {
+  it('trims silence and fills a short breath', () => {
+    const trace = Array.from({ length: 100 }, (_, i) => ({ t: i * 0.02, cents: i < 10 || (i > 50 && i < 55) || i > 90 ? null : 386 }));
+    const got = contourFromTrace(trace)!;
+    expect(got.trimStart).toBeCloseTo(0.2);
+    expect(got.contour.duration).toBeCloseTo(1.6);
+    expect(got.contour.points.every((p) => p.cents === 386)).toBe(true);
+  });
+  it('rejects silence', () => expect(contourFromTrace([{ t: 0, cents: null }])).toBeNull());
 });
 
 describe('spotter', () => {

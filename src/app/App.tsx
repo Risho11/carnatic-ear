@@ -3,6 +3,8 @@ import { audioContext } from '../audio/context';
 import type { PitchFrame } from '../audio/pitch/types';
 import { createTanpura } from '../audio/synth/tanpura';
 import { playContour } from '../audio/synth/voice';
+import { playClip } from '../audio/synth/clip';
+import type { Recording } from '../exercises/recordings';
 import { PitchGraph, type Attempt } from '../components/PitchGraph';
 import { Pickers } from '../components/Pickers';
 import { Button } from '../components/ui';
@@ -13,9 +15,10 @@ import {
   type Contour, type Prayoga, type SwaraId,
 } from '../theory';
 import { useMic } from './useMic';
+import { useRecorder } from './useRecorder';
 
 type Mode = 'hear' | 'sing';
-type Choice = { note: string } | { prayoga: Prayoga };
+type Choice = { note: string } | { prayoga: Prayoga } | { recording: Recording };
 const DRONE = 0.5;
 const DUCKED = 0.12;
 
@@ -48,11 +51,13 @@ export function App() {
 
   const target: Contour | null = useMemo(() => {
     if (mode === 'hear') return guess && mystery ? holdContour(mystery, raga) : null;
+    if ('recording' in choice) return choice.recording.contour;
     return 'note' in choice ? holdContour(choice.note, raga) : renderContour(choice.prayoga, raga);
   }, [mode, choice, raga, guess, mystery]);
 
   const mic = useMic((frame) => {
     frames.current.push(frame);
+    recorder.push(frame.time, frame.hz ? hzToCents(frame.hz, saHz) : null);
     while (frames.current[0].time < frame.time - 7) frames.current.shift();
     const current = attempt.current;
     if (current && singing) {
@@ -66,7 +71,13 @@ export function App() {
     }
   });
 
+  const recorder = useRecorder(mic);
+  const mine = recorder.saved.filter((r) => r.ragaId === raga.id && r.kattai === kattai);
+  const picked = 'recording' in choice ? choice.recording : null;
+
   const quiet = () => {
+    void recorder.stop(false);
+    recorder.clearMessage();
     stopSound.current?.();
     stopSound.current = null;
     window.clearTimeout(timer.current);
@@ -97,6 +108,30 @@ export function App() {
     setTally({ right: 0, total: 0 });
     misses.current = {};
   }, [raga, kattai]);
+
+  // What "Hear it" plays: your own audio for a recording, the synth otherwise.
+  const hearTarget = () => {
+    if (!picked) return play(target!);
+    quiet();
+    tanpura.current?.setLevel(DUCKED);
+    stopSound.current = playClip(picked.audio, picked.trimStart, picked.contour.duration, () => tanpura.current?.setLevel(DRONE));
+  };
+
+  const toggleRecording = async () => {
+    if (recorder.recording) {
+      await recorder.stop();
+      tanpura.current?.setLevel(DRONE);
+      return;
+    }
+    quiet();
+    // The drone is silenced so only your voice is captured.
+    tanpura.current?.setLevel(0);
+    const started = await recorder.start({ ragaId: raga.id, kattai }, (r) => {
+      tanpura.current?.setLevel(DRONE);
+      if (r) setChoice({ recording: r });
+    });
+    if (!started) tanpura.current?.setLevel(DRONE);
+  };
 
   const nextMystery = () => {
     const next = pickSwara(POSITIONS, misses.current, mystery ?? undefined);
@@ -160,14 +195,32 @@ export function App() {
           : !guess ? 'Which swara was that?'
           : guess === mystery ? `Yes, ${positionName(mystery)}. (${tally.right}/${tally.total})`
           : `It was ${positionName(mystery)}, not ${positionName(guess)}. Compare them. (${tally.right}/${tally.total})`
-        ) : singing ? 'Sing now…'
+        ) : recorder.recording ? 'Recording. Sing your phrase, then tap Stop.'
+          : recorder.message ? recorder.message
+          : singing ? 'Sing now…'
           : result === 'quiet' ? 'I did not hear enough. Sing a little longer or louder.'
           : result ? <Feedback score={result} />
+          : picked ? `${picked.name}: hear it, then sing it back.`
           : <>Sing <strong className="font-display text-2xl text-saffron">{chosen ? (swaras.includes(chosen as SwaraId) || chosen === "S'" ? chosen : positionName(chosen as SwaraId)) : 'the phrase'}</strong>{'prayoga' in choice && choice.prayoga.flavor ? ` · ${choice.prayoga.flavor}` : ''}</>)}
       </p>
 
-      {mode === 'sing' && raga.prayogas.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Prayogas">
+      {mode === 'sing' && (
+        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Phrases">
+          <Button className="shrink-0 whitespace-nowrap" tone={recorder.recording ? 'primary' : 'plain'} onClick={toggleRecording}>
+            {recorder.recording ? '■ Stop' : '● Record'}
+          </Button>
+          {mine.map((r) => (
+            <Button key={r.id} className="shrink-0 whitespace-nowrap" tone={picked?.id === r.id ? 'accent' : 'plain'} onClick={() => select({ recording: r })}>
+              {r.name}
+            </Button>
+          ))}
+          {picked && (
+            <Button className="shrink-0" aria-label={`Delete ${picked.name}`} onClick={() => {
+              if (!window.confirm(`Delete ${picked.name}?`)) return;
+              void recorder.remove(picked.id);
+              select({ note: 'S' });
+            }}>Delete</Button>
+          )}
           {raga.prayogas.map((p) => (
             <Button key={p.id} className="shrink-0 whitespace-nowrap" tone={'prayoga' in choice && choice.prayoga.id === p.id ? 'accent' : 'plain'} onClick={() => select({ prayoga: p })}>
               {p.notes.map((n) => n.note).join(' ')}
@@ -200,8 +253,8 @@ export function App() {
       ) : (
         <div className="grid grid-cols-3 gap-2">
           <Button onClick={() => play(holdContour('S', raga, 1.5))}>Hear Sa</Button>
-          <Button onClick={() => play(target!)}>Hear it</Button>
-          <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
+          <Button disabled={recorder.recording} onClick={hearTarget}>Hear it</Button>
+          <Button tone="primary" disabled={singing || recorder.recording} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
         </div>
       )}
 
