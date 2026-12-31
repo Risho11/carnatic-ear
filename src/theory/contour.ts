@@ -6,7 +6,8 @@ export interface Contour { points: ContourPoint[]; duration: number; spans: { st
 
 export const BEAT_SECONDS = 0.45;
 const STEP = 0.01;
-const KAMPITA_CYCLE = 0.18; // seconds
+const KAMPITA_CYCLE = 0.14; // seconds
+const KAMPITA_ONSET = 0.08;
 
 /**
  * Turns a prayoga into a timed pitch curve, used both for playback and as the target on the graph.
@@ -36,10 +37,10 @@ export function renderContour(prayoga: Prayoga, raga: Raga): Contour {
 function shape(tag: GamakaTag, t: number, length: number, target: number, from: number, below: number, above: number) {
   const ease = (x: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
   switch (tag) {
-    case 'kampita': { // two quick shakes toward the lower neighbour, then settle on the swara
-      const x = t / KAMPITA_CYCLE;
-      if (x >= 2) return target;
-      return target - (target - below) * 0.5 * (1 - Math.cos(2 * Math.PI * x)) / 2;
+    case 'kampita': { // one quick dip and back, shaped after measurements of a sung reference
+      const x = (t - KAMPITA_ONSET) / KAMPITA_CYCLE;
+      if (x <= 0 || x >= 1) return target;
+      return target - Math.min(90, target - below) * (1 - Math.cos(2 * Math.PI * x)) / 2;
     }
     case 'jaru': return from + (target - from) * ease(t / (length * 0.5));
     case 'nokku': return above + (target - above) * ease(t / 0.12);
@@ -47,7 +48,7 @@ function shape(tag: GamakaTag, t: number, length: number, target: number, from: 
       const x = (t - length * 0.4) / 0.14;
       return x > 0 && x < 1 ? target - (target - below) * Math.sin(Math.PI * x) : target;
     }
-    default: return from + (target - from) * ease(t / 0.14); // voices glide between swaras
+    default: return from + (target - from) * ease(t / Math.min(0.2, length * 0.4)); // voices glide between swaras
   }
 }
 
