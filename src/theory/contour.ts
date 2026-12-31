@@ -23,7 +23,7 @@ export function renderContour(prayoga: Prayoga, raga: Raga): Contour {
     const above = Math.min(...scale.filter((c) => c > target + 1));
     const length = beats * BEAT_SECONDS;
     for (let t = 0; t < length - 1e-9; t += STEP) {
-      points.push({ t: start + t, cents: shape(gamaka, t, length, target, previous ?? below, below, above) });
+      points.push({ t: start + t, cents: shape(gamaka, t, length, target, previous ?? (gamaka === 'plain' ? target : below), below, above) });
     }
     spans.push({ start, end: start + length, note });
     start += length;
@@ -45,7 +45,7 @@ function shape(tag: GamakaTag, t: number, length: number, target: number, from: 
       const x = (t - length * 0.4) / 0.14;
       return x > 0 && x < 1 ? target - (target - below) * Math.sin(Math.PI * x) : target;
     }
-    default: return target;
+    default: return from + (target - from) * ease(t / 0.14); // voices glide between swaras
   }
 }
 
