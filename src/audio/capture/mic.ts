@@ -27,7 +27,10 @@ export async function startMic(onFrame: (frame: PitchFrame) => void): Promise<()
   const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
   let worker: Worker | undefined;
   try {
-    await ctx.audioWorklet.addModule(url).catch((e) => { if (!String(e).includes('already registered')) throw e; });
+    // Opened as a local file, Chrome refuses blob: worklets but accepts data: ones.
+    await ctx.audioWorklet.addModule(url)
+      .catch(() => ctx.audioWorklet.addModule(`data:application/javascript,${encodeURIComponent(WORKLET)}`))
+      .catch((e) => { if (!String(e).includes('already registered')) throw e; });
     worker = new PitchWorker();
     const smooth = createSmoother();
     worker.onmessage = (e: MessageEvent<PitchFrame>) => onFrame({ ...e.data, hz: smooth(e.data.hz) });
