@@ -5,5 +5,6 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 // `vite build --mode single` emits one self-contained HTML file for easy sharing.
 export default defineConfig(({ mode }) => ({
+  base: './',
   plugins: [react(), tailwindcss(), ...(mode === 'single' ? [viteSingleFile()] : [])],
 }));
