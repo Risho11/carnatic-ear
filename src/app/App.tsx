@@ -7,7 +7,7 @@ import { startClicks } from '../audio/synth/click';
 import { TalaBar, TalaControls, type TalaSettings } from '../components/Tala';
 import { PitchGraph, type Attempt } from '../components/PitchGraph';
 import { KattaiSlider, Pickers, RagaSelect } from '../components/Pickers';
-import { generatePhrase } from '../exercises/phrase/generate';
+import { SPEEDS, atSpeed, generatePhrase } from '../exercises/phrase/generate';
 import { Button } from '../components/ui';
 import { pickSwara, type Misses } from '../exercises/spotter/identify';
 import { scoreAttempt, type Score } from '../exercises/spotter/scoring';
@@ -63,11 +63,15 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
   const timer = useRef<number>(undefined);
   const lastReadout = useRef(0);
 
+  const [speed, setSpeed] = useState(1);
+
   const target: Contour | null = useMemo(() => {
     if (mode === 'hear') return guess && mystery ? holdContour(mystery, raga) : null;
     // Two swaras to a beat, so phrases sit on the thalam.
-    return 'note' in choice ? holdContour(choice.note, raga) : renderContour(choice.prayoga, raga, beatSeconds / 2);
-  }, [mode, choice, raga, guess, mystery, beatSeconds]);
+    if ('note' in choice) return holdContour(choice.note, raga);
+    const fast = atSpeed(choice.prayoga, speed, beatSeconds / 2);
+    return renderContour(fast.phrase, raga, fast.unit);
+  }, [mode, choice, raga, guess, mystery, beatSeconds, speed]);
 
   // While the app is making sound the mic hears it too, so nothing is drawn or scored from it.
   const deafUntil = useRef(0);
@@ -208,6 +212,15 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
         <>
           <TalaBar tala={tala} beatSeconds={beatSeconds} start={talaStart} countIn={singing ? tala.beats.length : 0} />
           <TalaControls {...talaSettings} disabled={singing} />
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Speed">
+            {SPEEDS.map((n, i) => (
+              <Button key={n} aria-pressed={speed === n} disabled={singing}
+                className={speed === n ? 'ring-2 ring-saffron' : ''}
+                onClick={() => { quiet(); setSpeed(n); }}>
+                {['1st', '2nd', '3rd'][i]} speed
+              </Button>
+            ))}
+          </div>
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <KattaiSlider kattai={kattai} onKattai={onKattai} />
             <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>

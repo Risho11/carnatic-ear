@@ -3,7 +3,7 @@ import { guideStages } from '../src/exercises/aalap/guide';
 import { judgeLanding } from '../src/exercises/aalap/landing';
 import { TALAS, beatAt } from '../src/theory/tala';
 import { createHoldDetector, transcribe } from '../src/exercises/aalap/transcribe';
-import { generatePhrase } from '../src/exercises/phrase/generate';
+import { SPEEDS, atSpeed, generatePhrase } from '../src/exercises/phrase/generate';
 import { RAGAS, melakarta, noteCents, parseNote, ragaSwaras } from '../src/theory';
 
 const mohanam = RAGAS[0];
@@ -79,6 +79,20 @@ describe('generated phrases', () => {
         for (const n of notes) expect(ragaSwaras(raga)).toContain(n.swara);
         for (let k = 1; k < notes.length; k++) expect(Math.abs(noteCents(notes[k], raga) - noteCents(notes[k - 1], raga))).toBeLessThan(450);
       }
+    }
+  });
+});
+
+describe('phrase speeds', () => {
+  it('repeats the phrase to fill the same cycle at 2nd and 3rd speed', () => {
+    const phrase = generatePhrase(RAGAS[0], 8);
+    const seconds = (speed: number) => {
+      const { phrase: p, unit } = atSpeed(phrase, speed, 0.375);
+      return { all: p.notes.reduce((a, n) => a + n.beats * unit, 0), count: p.notes.length };
+    };
+    for (const speed of SPEEDS) {
+      expect(seconds(speed).all).toBeCloseTo(seconds(1).all);
+      expect(seconds(speed).count).toBe((phrase.notes.length - 1) * speed + 1);
     }
   });
 });

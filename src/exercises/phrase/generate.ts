@@ -45,3 +45,18 @@ export function generatePhrase(raga: Raga, cycleBeats = 8, random = Math.random)
   });
   return { id: notes.map((n) => n.note + n.beats).join('-'), notes };
 }
+
+/** 1st, 2nd and 3rd speed: one, two and four times as many notes to the beat. */
+export const SPEEDS = [1, 2, 4];
+
+/**
+ * The same phrase at a higher speed, repeated so it still fills the cycle and lands on sam.
+ * `unit` is the seconds one of its half-beats then lasts; notes too short for a swing go plain.
+ */
+export function atSpeed(phrase: Prayoga, speed: number, halfBeat: number): { phrase: Prayoga; unit: number } {
+  const unit = halfBeat / speed;
+  const body = phrase.notes.slice(0, -1), landing = phrase.notes[phrase.notes.length - 1];
+  const notes = [...Array.from({ length: speed }, () => body).flat(), { ...landing, beats: landing.beats * speed }]
+    .map((n): PrayogaNote => (n.beats * unit < 0.3 && n.gamaka === 'kampita' ? { ...n, gamaka: 'plain' } : n));
+  return { phrase: { ...phrase, notes }, unit };
+}
