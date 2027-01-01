@@ -130,10 +130,10 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
     quiet();
     setMystery(null);
     setGuess(null);
-    setChoice(tab === 'Phrase' ? { prayoga: generatePhrase(raga) } : { note: 'S' });
+    setChoice(tab === 'Phrase' ? { prayoga: generatePhrase(raga, tala.beats.length) } : { note: 'S' });
     setTally({ right: 0, total: 0 });
     misses.current = {};
-  }, [raga, kattai]);
+  }, [raga, kattai, tala]);
 
   const nextMystery = () => {
     const next = pickSwara(POSITIONS, misses.current, mystery ?? undefined);
@@ -213,7 +213,7 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
             <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Button onClick={() => select({ prayoga: generatePhrase(raga) })}>New</Button>
+            <Button onClick={() => select({ prayoga: generatePhrase(raga, tala.beats.length) })}>New</Button>
             <Button onClick={() => { play(target!); runTala(audioContext().currentTime + 0.05); timer.current = window.setTimeout(quietTala, target!.duration * 1000 + 100); }}>Hear it</Button>
             <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
           </div>

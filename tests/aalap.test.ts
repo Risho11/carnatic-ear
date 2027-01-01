@@ -67,8 +67,15 @@ describe('generated phrases', () => {
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (const raga of [...RAGAS, melakarta(1), melakarta(72)]) {
       for (let i = 0; i < 30; i++) {
-        const notes = generatePhrase(raga, random).notes.map((n) => parseNote(n.note));
-        expect(notes.length).toBeGreaterThanOrEqual(5);
+        const cycle = [8, 6, 7, 5][i % 4];
+        const phrase = generatePhrase(raga, cycle, random).notes;
+        // Everything before the landing note fills the cycle exactly, and longer notes start on a beat.
+        let at = 0;
+        for (const n of phrase.slice(0, -1)) { if (n.beats > 1) expect(at % 2).toBe(0); at += n.beats; }
+        expect(at).toBe(cycle * 2);
+        const notes = phrase.map((n) => parseNote(n.note));
+        expect(['S', ...raga.nyasaSwaras, 'G2', 'G3', 'P']).toContain(notes.at(-1)!.swara);
+        expect(notes.length).toBeGreaterThanOrEqual(4);
         for (const n of notes) expect(ragaSwaras(raga)).toContain(n.swara);
         for (let k = 1; k < notes.length; k++) expect(Math.abs(noteCents(notes[k], raga) - noteCents(notes[k - 1], raga))).toBeLessThan(450);
       }
