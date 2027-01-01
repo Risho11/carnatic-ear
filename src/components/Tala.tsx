@@ -13,7 +13,7 @@ export function TalaControls({ talaId, bpm, onTala, onBpm, allowOff = false, dis
       </select>
       <label className="flex min-w-0 items-center gap-2 rounded-card bg-surface px-3">
         <span className="w-16 shrink-0 text-sm tabular-nums">{bpm} bpm</span>
-        <input type="range" min={50} max={130} step={5} value={bpm} disabled={disabled || talaId === 'off'} onChange={(e) => onBpm(+e.target.value)}
+        <input type="range" min={50} max={200} step={5} value={bpm} disabled={disabled || talaId === 'off'} onChange={(e) => onBpm(+e.target.value)}
           aria-label="Tempo" className="h-touch min-w-0 flex-1 accent-saffron" />
       </label>
     </div>

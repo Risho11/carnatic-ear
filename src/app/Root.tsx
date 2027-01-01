@@ -11,16 +11,16 @@ export function Root() {
   const [ragaId, setRagaId] = useState('mohanam');
   const [phraseTala, setPhraseTala] = useState('adi');
   const [aalapTala, setAalapTala] = useState('off');
-  const [bpm, setBpm] = useState(80);
+  const [phraseBpm, setPhraseBpm] = useState(120);
+  const [aalapBpm, setAalapBpm] = useState(80);
   const shared = { kattai, ragaId, onKattai: setKattai, onRaga: setRagaId };
-  const tempo = { bpm, onBpm: setBpm };
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 'Flight' ? <Game kattai={kattai} />
-          : tab === 'Aalap' ? <Aalap {...shared} tala={{ ...tempo, talaId: aalapTala, onTala: setAalapTala }} />
-          : <App key={tab} tab={tab} {...shared} tala={{ ...tempo, talaId: phraseTala, onTala: setPhraseTala }} />}
+          : tab === 'Aalap' ? <Aalap {...shared} tala={{ bpm: aalapBpm, onBpm: setAalapBpm, talaId: aalapTala, onTala: setAalapTala }} />
+          : <App key={tab} tab={tab} {...shared} tala={{ bpm: phraseBpm, onBpm: setPhraseBpm, talaId: phraseTala, onTala: setPhraseTala }} />}
       </div>
       <BottomNav tab={tab} onTab={setTab} />
     </div>
