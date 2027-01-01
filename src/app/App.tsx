@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { audioContext } from '../audio/context';
 import type { PitchFrame } from '../audio/pitch/types';
 import { createTanpura } from '../audio/synth/tanpura';
@@ -19,9 +19,15 @@ type Choice = { note: string } | { prayoga: Prayoga };
 const DRONE = 0.5;
 const DUCKED = 0.12;
 
-export function App() {
-  const [kattai, setKattai] = useState(0);
-  const [ragaId, setRagaId] = useState('mohanam');
+interface Props {
+  nav: ReactNode;
+  kattai: number;
+  ragaId: string;
+  onKattai: (k: number) => void;
+  onRaga: (id: string) => void;
+}
+
+export function App({ nav, kattai, ragaId, onKattai, onRaga }: Props) {
   const [mode, setMode] = useState<Mode>('hear');
   const [choice, setChoice] = useState<Choice>({ note: 'G3' });
   const [mystery, setMystery] = useState<SwaraId | null>(null);
@@ -88,6 +94,9 @@ export function App() {
     return () => { tanpura.current?.stop(); tanpura.current = null; };
   }, [droneOn, saHz]);
 
+  // Leaving the screen silences any playback and pending scoring.
+  useEffect(() => () => { stopSound.current?.(); window.clearTimeout(timer.current); }, []);
+
   // A new shruti or raga starts the exercise afresh.
   useEffect(() => {
     quiet();
@@ -136,7 +145,8 @@ export function App() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <Pickers kattai={kattai} ragaId={ragaId} onKattai={setKattai} onRaga={setRagaId} />
+      {nav}
+      <Pickers kattai={kattai} ragaId={ragaId} onKattai={onKattai} onRaga={onRaga} />
 
       <div className="grid grid-cols-2 gap-1 rounded-card bg-surface p-1">
         {([['hear', 'Hear it → name it'], ['sing', 'See it → sing it']] as const).map(([m, text]) => (

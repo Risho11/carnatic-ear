@@ -3,6 +3,6 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/fraunces/latin-600.css';
 import './styles/tokens.css';
-import { App } from './app/App';
+import { Root } from './app/Root';
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<Root />);

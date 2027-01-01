@@ -4,5 +4,7 @@ export function readTheme() {
   return {
     surface: v('surface'), ink: v('ink'), muted: v('muted'), saffron: v('saffron'),
     voice: v('voice'), clay: v('clay'), slate: v('slate'),
+    bg: v('bg'), raised: v('raised'), good: v('good'),
+    fontSans: css.getPropertyValue('--font-sans').trim(), fontDisplay: css.getPropertyValue('--font-display').trim(),
   };
 }

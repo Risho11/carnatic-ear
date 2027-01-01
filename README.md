@@ -1,6 +1,7 @@
 # Carnatic Ear
 
 Swara ear training against a tanpura: hear a swara and name it, or see it and sing it.
+Sing Flight is a side game: your voice steers a bird through gates labelled with swaras.
 
     npm install
     npm run dev      # mic needs localhost or HTTPS

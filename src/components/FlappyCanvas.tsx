@@ -1,0 +1,125 @@
+import { useEffect, useRef, type RefObject } from 'react';
+import { HOLD, TOLERANCE, activeGate, swaraCents, type GameState, type Gate } from '../exercises/flappy/game';
+import { readTheme } from '../styles/theme';
+import { positionName } from '../theory';
+
+const LOW = -80;
+const HIGH = 1280;
+// Room kept clear for the controls that float over the sky, in CSS pixels.
+const TOP = 96;
+const BOTTOM = 128;
+const BIRD_X = 0.22; // share of the width
+const PIPE = 54;
+
+interface Props {
+  game: RefObject<GameState>;
+  /** Called once per animation frame, before drawing. */
+  onTick: (dt: number) => void;
+}
+
+export function FlappyCanvas({ game, onTick }: Props) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const tick = useRef(onTick);
+  tick.current = onTick;
+
+  useEffect(() => {
+    const canvas = ref.current!;
+    const g = canvas.getContext('2d')!;
+    const c = readTheme();
+    let raf = 0;
+    let last: number | undefined;
+
+    const draw = (now: number) => {
+      raf = requestAnimationFrame(draw);
+      // Capped, so a backgrounded tab does not fling gates past on return.
+      tick.current(last === undefined ? 0 : Math.min(0.1, (now - last) / 1000));
+      last = now;
+
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+        canvas.width = Math.round(w * ratio);
+        canvas.height = Math.round(h * ratio);
+      }
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      g.clearRect(0, 0, w, h);
+
+      const state = game.current;
+      const birdX = w * BIRD_X;
+      const scale = (h - TOP - BOTTOM) / (HIGH - LOW); // pixels per cent
+      const y = (cents: number) => h - BOTTOM - (cents - LOW) * scale;
+      const gapHalf = TOLERANCE * scale;
+      g.textBaseline = 'middle';
+
+      // Both Sa lines, to orient by.
+      g.strokeStyle = c.saffron;
+      g.fillStyle = c.saffron;
+      g.font = `600 12px ${c.fontSans}`;
+      g.textAlign = 'left';
+      for (const [cents, name] of [[0, 'S'], [1200, "S'"]] as const) {
+        g.globalAlpha = 0.25;
+        g.beginPath();
+        g.moveTo(22, y(cents));
+        g.lineTo(w, y(cents));
+        g.stroke();
+        g.globalAlpha = 0.8;
+        g.fillText(name, 4, y(cents));
+      }
+      g.globalAlpha = 1;
+
+      const active = activeGate(state);
+      for (const gate of state.gates) drawGate(gate, gate.id === active?.id);
+
+      function drawGate(gate: Gate, isActive: boolean) {
+        const x = birdX + gate.x * (w - birdX) - PIPE / 2;
+        const mid = y(swaraCents(gate.swara));
+        const edge = gate.result === 'pass' ? c.good : gate.result === 'miss' ? c.clay
+          : isActive && state.hold > 0 ? c.good : c.saffron;
+        g.globalAlpha = isActive || gate.result ? 1 : 0.55;
+        g.fillStyle = c.raised;
+        g.beginPath();
+        g.roundRect(x, -10, PIPE, mid - gapHalf + 10, 10);
+        g.roundRect(x, mid + gapHalf, PIPE, h - mid - gapHalf + 10, 10);
+        g.fill();
+        g.fillStyle = edge;
+        g.fillRect(x, mid - gapHalf - 4, PIPE, 4);
+        g.fillRect(x, mid + gapHalf, PIPE, 4);
+        g.fillStyle = c.ink;
+        g.font = `600 17px ${c.fontDisplay}`;
+        g.textAlign = 'center';
+        const above = mid - gapHalf - 20;
+        g.fillText(positionName(gate.swara), x + PIPE / 2, above > TOP ? above : mid + gapHalf + 20);
+        g.globalAlpha = 1;
+      }
+
+      // The bird.
+      const by = y(state.bird);
+      g.fillStyle = c.voice;
+      g.beginPath();
+      g.arc(birdX, by, 11, 0, 2 * Math.PI);
+      g.fill();
+      g.beginPath(); // beak
+      g.moveTo(birdX + 9, by - 4);
+      g.lineTo(birdX + 18, by);
+      g.lineTo(birdX + 9, by + 4);
+      g.fillStyle = c.saffron;
+      g.fill();
+      g.fillStyle = c.bg;
+      g.beginPath();
+      g.arc(birdX + 4, by - 4, 2.2, 0, 2 * Math.PI);
+      g.fill();
+      if (state.hold > 0) {
+        g.strokeStyle = c.good;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(birdX, by, 17, -Math.PI / 2, -Math.PI / 2 + Math.min(1, state.hold / HOLD) * 2 * Math.PI);
+        g.stroke();
+        g.lineWidth = 1;
+      }
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [game]);
+
+  return <canvas ref={ref} className="h-full w-full" role="img" aria-label="Bird flying at the height of your voice towards swara gates" />;
+}
