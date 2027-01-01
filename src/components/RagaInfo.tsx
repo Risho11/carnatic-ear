@@ -30,10 +30,14 @@ export function RagaInfo({ raga, onClose }: { raga: Raga; onClose: () => void })
           <h3 className="mb-2 text-saffron">How each swara moves</h3>
           {hasNotes ? (
             <ul className="flex flex-col gap-1">
-              {ragaSwaras(raga).map((s) => <li key={s}><span className="inline-block w-12 font-display text-xl">{s}</span>{(raga.gamakaProfile[s] ?? ['plain']).map((t) => GAMAKA[t]).join(', or ')}</li>)}
+              {ragaSwaras(raga).map((s) => <li key={s}><span className="inline-block w-12 font-display text-xl">{s}</span>{raga.movement?.[s] ?? (raga.gamakaProfile[s] ?? ['plain']).map((t) => GAMAKA[t]).join(', or ')}</li>)}
             </ul>
           ) : <p className="text-muted">No gamaka notes for this one yet.</p>}
-          {hasNotes && <p className="mt-3 text-sm text-muted">Starter notes, still to be checked by a teacher's ear.</p>}
+          {hasNotes && (
+            <p className="mt-3 text-sm text-muted">
+              {raga.id === 'mayamalavagowla' ? 'From M. Schachter, Music Theory Online 21.4 (2015).' : 'Measured from varnams in the CompMusic Carnatic Varnam dataset (Koduri et al., 2014).'} Still to be checked by a teacher's ear.
+            </p>
+          )}
         </section>
         <section className="rounded-card bg-surface p-4">
           <h3 className="mb-2 text-saffron">Reading the screen</h3>

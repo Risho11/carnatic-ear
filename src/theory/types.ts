@@ -19,6 +19,8 @@ export interface Raga {
   jeevaSwaras: SwaraId[];
   nyasaSwaras: SwaraId[];
   gamakaProfile: Partial<Record<SwaraId, GamakaTag[]>>;
+  /** In words, how a swara moves in this raga. */
+  movement?: Partial<Record<SwaraId, string>>;
   prayogas: Prayoga[];
   moodOrTime?: string[];
   /** Optional per-raga intonation, as ratios to Sa. */

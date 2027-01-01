@@ -1,3 +1,4 @@
+import gamakaData from './gamakas.json';
 import type { GamakaTag, Prayoga, Raga } from './types';
 import { noteCents, parseNote, ragaSwaras } from './tuning';
 
@@ -6,6 +7,10 @@ export interface Contour { points: ContourPoint[]; duration: number; spans: { st
 
 export const BEAT_SECONDS = 0.28;
 const STEP = 0.01;
+/** Per raga, per swara, per direction of approach: [fraction of the movement, cents from the swara]. */
+type Shapes = Record<string, Record<string, Partial<Record<'up' | 'down' | 'same', number[][]>>>>;
+const SHAPES = gamakaData as unknown as Shapes;
+const MOVE_SECONDS = 0.45; // longer notes make their movement, then settle on the swara
 const KAMPITA_CYCLE = 0.14; // seconds
 const KAMPITA_ONSET = 0.08;
 
@@ -24,8 +29,14 @@ export function renderContour(prayoga: Prayoga, raga: Raga, unit = BEAT_SECONDS)
     const below = Math.max(...scale.filter((c) => c < target - 1));
     const above = Math.min(...scale.filter((c) => c > target + 1));
     const length = beats * unit;
+    const way = previous === undefined || Math.abs(previous - target) < 1 ? 'same' : previous < target ? 'up' : 'down';
+    const own = SHAPES[raga.id]?.[parseNote(note).swara];
+    const measured = gamaka === 'kampita' ? own?.[way] ?? own?.same : undefined;
     for (let t = 0; t < length - 1e-9; t += STEP) {
-      points.push({ t: start + t, cents: shape(gamaka, t, length, target, previous ?? (gamaka === 'plain' ? target : below), below, above) });
+      const cents = measured
+        ? follow(measured, t, Math.min(length, MOVE_SECONDS), target, previous)
+        : shape(gamaka, t, length, target, previous ?? (gamaka === 'plain' ? target : below), below, above);
+      points.push({ t: start + t, cents });
     }
     spans.push({ start, end: start + length, note });
     start += length;
@@ -61,3 +72,16 @@ function shape(tag: GamakaTag, t: number, length: number, target: number, from: 
 /** A single steady swara, as a contour. */
 export const holdContour = (note: string, raga: Raga, seconds = 2.5): Contour =>
   renderContour({ id: note, notes: [{ note, beats: seconds / BEAT_SECONDS }] }, raga);
+
+/** Traces a raga's own movement for a swara, gliding in from wherever the voice was. */
+function follow(frames: number[][], t: number, moving: number, target: number, from?: number) {
+  const ease = (x: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
+  const at = (f: number) => {
+    const i = Math.max(1, frames.findIndex(([edge]) => edge >= f));
+    const [a, x] = frames[i - 1], [b, y] = frames[i];
+    return target + x + (y - x) * ease((f - a) / (b - a || 1));
+  };
+  if (t >= moving) return at(1) + (target - at(1)) * ease((t - moving) / 0.1);
+  const value = at(t / moving);
+  return from === undefined ? value : from + (value - from) * ease(t / Math.min(0.08, moving * 0.25));
+}

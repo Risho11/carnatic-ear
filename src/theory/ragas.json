@@ -33,12 +33,10 @@
         "plain"
       ],
       "R2": [
-        "kampita",
-        "jaru"
+        "kampita"
       ],
       "G3": [
-        "kampita",
-        "jaru"
+        "kampita"
       ],
       "P": [
         "plain"
@@ -126,7 +124,14 @@
     "moodOrTime": [
       "evening",
       "auspicious"
-    ]
+    ],
+    "movement": {
+      "S": "held steady",
+      "R2": "swings upward toward G3",
+      "G3": "swings upward toward P",
+      "P": "held steady",
+      "D2": "swings upward toward S'"
+    }
   },
   {
     "id": "kalyani",
@@ -167,7 +172,7 @@
         "plain"
       ],
       "R2": [
-        "jaru"
+        "kampita"
       ],
       "G3": [
         "kampita"
@@ -182,7 +187,7 @@
         "kampita"
       ],
       "N3": [
-        "jaru"
+        "kampita"
       ]
     },
     "prayogas": [
@@ -259,7 +264,16 @@
     "moodOrTime": [
       "evening",
       "grand"
-    ]
+    ],
+    "movement": {
+      "S": "held steady",
+      "R2": "swings upward toward G3 and M2",
+      "G3": "swings upward toward P",
+      "M2": "swings upward toward P",
+      "P": "held steady",
+      "D2": "swings upward toward S'",
+      "N3": "swings upward toward S'"
+    }
   },
   {
     "id": "mayamalavagowla",
@@ -299,14 +313,13 @@
         "plain"
       ],
       "R1": [
-        "irakka",
         "kampita"
       ],
       "G3": [
-        "plain"
+        "kampita"
       ],
       "M1": [
-        "kampita"
+        "plain"
       ],
       "P": [
         "plain"
@@ -315,7 +328,7 @@
         "kampita"
       ],
       "N3": [
-        "plain"
+        "kampita"
       ]
     },
     "prayogas": [
@@ -330,7 +343,7 @@
           {
             "note": "R1",
             "beats": 2.0,
-            "gamaka": "irakka"
+            "gamaka": "kampita"
           },
           {
             "note": "G3",
@@ -391,6 +404,15 @@
     "moodOrTime": [
       "early morning",
       "devotional"
-    ]
+    ],
+    "movement": {
+      "S": "held steady",
+      "R1": "leans down into S",
+      "G3": "swings up toward M1",
+      "M1": "mostly steady; in some phrases swings up toward P",
+      "P": "held steady",
+      "D1": "leans down into P",
+      "N3": "swings up toward S'"
+    }
   }
 ]

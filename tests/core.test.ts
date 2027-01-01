@@ -24,8 +24,8 @@ describe('theory', () => {
   });
   it('has 12 distinct positions and kampita that settles', () => {
     expect(new Set(POSITIONS.map((s) => RATIOS[s])).size).toBe(12);
-    const c = renderContour({ id: 'k', notes: [{ note: 'G3', beats: 2, gamaka: 'kampita' }] }, RAGAS[0]);
-    const late = c.points.filter((p) => p.t > 0.4);
+    const c = renderContour({ id: 'k', notes: [{ note: 'G3', beats: 4, gamaka: 'kampita' }] }, RAGAS[0]);
+    const late = c.points.filter((p) => p.t > 0.6);
     expect(late.every((p) => Math.abs(p.cents - 1200 * Math.log2(5 / 4)) < 0.01)).toBe(true);
   });
   it('builds melakartas', () => {
@@ -33,6 +33,15 @@ describe('theory', () => {
     for (const raga of RAGAS) expect(ragaSwaras(melakarta(raga.melakarta))).toEqual(expect.arrayContaining(ragaSwaras(raga)));
     const scales = Array.from({ length: 72 }, (_, i) => melakarta(i + 1).arohanam.join());
     expect(new Set(scales).size).toBe(72);
+  });
+  it('moves swaras the way the raga does', () => {
+    const held = (raga: number, note: string) => renderContour({ id: note, notes: [{ note, beats: 5, gamaka: 'kampita' }] }, RAGAS[raga]).points.map((p) => p.cents - 1200 * Math.log2(RATIOS[note as 'G3']));
+    expect(Math.max(...held(0, 'G3'))).toBeGreaterThan(200); // Mohanam Ga swings up
+    expect(Math.min(...held(2, 'R1'))).toBeLessThan(-90); // Mayamalavagowla Ri leans down into Sa
+    expect(Math.abs(held(0, 'G3').at(-1)!)).toBeLessThan(1); // and a held note settles
+    expect(held(0, 'P').every((c) => Math.abs(c) < 1)).toBe(true);
+    // A note on its own, as in ear training, stays steady.
+    expect(holdContour('G3', RAGAS[0]).points.every((p) => Math.abs(p.cents - 1200 * Math.log2(RATIOS.G3)) < 1)).toBe(true);
   });
   it('has valid seeded data', () => {
     for (const raga of RAGAS) {
