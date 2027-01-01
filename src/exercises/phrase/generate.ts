@@ -51,12 +51,13 @@ export const SPEEDS = [1, 2, 4];
 
 /**
  * The same phrase at a higher speed, repeated so it still fills the cycle and lands on sam.
- * `unit` is the seconds one of its half-beats then lasts; notes too short for a swing go plain.
+ * `unit` is the seconds one of its half-beats then lasts. Above 1st speed every note is plain,
+ * since full swings squeezed into that time sound like shaking.
  */
 export function atSpeed(phrase: Prayoga, speed: number, halfBeat: number): { phrase: Prayoga; unit: number } {
   const unit = halfBeat / speed;
   const body = phrase.notes.slice(0, -1), landing = phrase.notes[phrase.notes.length - 1];
   const notes = [...Array.from({ length: speed }, () => body).flat(), { ...landing, beats: landing.beats * speed }]
-    .map((n): PrayogaNote => (n.beats * unit < 0.3 && n.gamaka === 'kampita' ? { ...n, gamaka: 'plain' } : n));
+    .map((n): PrayogaNote => (n.gamaka === 'kampita' && (speed > 1 || n.beats * unit < 0.3) ? { ...n, gamaka: 'plain' } : n));
   return { phrase: { ...phrase, notes }, unit };
 }

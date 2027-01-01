@@ -93,6 +93,7 @@ describe('phrase speeds', () => {
     for (const speed of SPEEDS) {
       expect(seconds(speed).all).toBeCloseTo(seconds(1).all);
       expect(seconds(speed).count).toBe((phrase.notes.length - 1) * speed + 1);
+      if (speed > 1) expect(atSpeed(phrase, speed, 0.375).phrase.notes.some((n) => n.gamaka === 'kampita')).toBe(false);
     }
   });
 });
