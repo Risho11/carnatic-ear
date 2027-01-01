@@ -35,11 +35,11 @@ export function TalaBar({ tala, beatSeconds, start, countIn = 0 }: { tala: Tala;
   const left = now && now.count < countIn ? countIn - now.count : 0;
   return (
     <div className="relative" data-testid="tala">
-      <ol className="flex gap-1" aria-label={`${tala.name} beats`}>
+      {/* One tiny bar per beat: sam, claps, finger counts and waves each have their own colour. */}
+      <ol className="flex h-3 items-center justify-center gap-1.5" aria-label={`${tala.name} beats`}>
         {tala.beats.map((kriya, i) => (
-          <li key={i} className={`flex-1 rounded-lg py-1 text-center text-xs ${now?.beat === i ? (i === 0 ? 'bg-voice text-bg' : 'bg-saffron text-bg') : kriya === 'clap' ? 'bg-raised text-ink' : 'bg-surface text-muted'}`}>
-            <span className="block text-base">{i + 1}</span>{KRIYA_LABEL[kriya]}
-          </li>
+          <li key={i} aria-label={`${i + 1} ${KRIYA_LABEL[kriya]}`} aria-current={now?.beat === i ? 'step' : undefined}
+            className={`w-5 rounded-full ${i === 0 ? 'bg-voice' : kriya === 'clap' ? 'bg-saffron' : kriya === 'wave' ? 'bg-clay' : kriya === 'rest' ? 'bg-slate' : 'bg-pillar'} ${now?.beat === i ? 'h-3' : 'h-1 opacity-50'}`} />
         ))}
       </ol>
       {left > 0 && <div className="pointer-events-none absolute inset-x-0 -top-16 text-center font-display text-5xl text-voice" aria-live="assertive">{left}</div>}
