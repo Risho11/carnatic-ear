@@ -2,18 +2,19 @@
 
 /* Single source of truth for the look. Canvas code reads these variables too (styles/theme.ts). */
 @theme static {
-  --color-bg: #16120f;
-  --color-surface: #201a16;
-  --color-raised: #2b231d;
-  --color-ink: #f4ece0;
-  --color-muted: #b8aa98;
-  --color-saffron: #e8a33d;
-  --color-voice: #6fd3c3;
-  --color-clay: #c96f4a;
-  --color-slate: #4a4d57;
-  --color-good: #9bc47a;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Fraunces', Georgia, serif;
+  --color-bg: #060914;
+  --color-surface: #0f1528;
+  --color-raised: #1a2140;
+  --color-ink: #ffffff;
+  --color-muted: #b8c2e0;
+  --color-saffron: #3dffc8;
+  --color-voice: #ff4fc3;
+  --color-clay: #9d6bff;
+  --color-slate: #323a5c;
+  --color-good: #c6ff5c;
+  --color-pillar: #1fbf97;
+  --font-sans: 'Gabriela', Georgia, serif;
+  --font-display: 'Gabriela', Georgia, serif;
   --radius-card: 1rem;
   --spacing-touch: 3rem;
 }
@@ -21,3 +22,13 @@
 body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
 button, select { min-height: var(--spacing-touch); cursor: pointer; }
 button:disabled { opacity: 0.4; cursor: default; }
+
+/* Gabriela has one weight; never fake a bold. */
+* { font-synthesis: none; }
+
+/* Aurora sky: two flat ribbons and scattered stars. */
+.sky {
+  background-color: var(--color-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='448' height='900' fill='none'%3E%3Cpath d='M-20 150C80 70 190 190 290 120S410 70 470 110' stroke='%233dffc8' stroke-width='26' opacity='.12'/%3E%3Cpath d='M-20 205C100 130 200 240 300 170S420 130 470 160' stroke='%239d6bff' stroke-width='20' opacity='.16'/%3E%3Cg fill='%23fff' opacity='.55'%3E%3Ccircle cx='34' cy='60' r='1.4'/%3E%3Ccircle cx='150' cy='32' r='1'/%3E%3Ccircle cx='262' cy='88' r='1.6'/%3E%3Ccircle cx='401' cy='44' r='1'/%3E%3Ccircle cx='96' cy='262' r='1'/%3E%3Ccircle cx='356' cy='300' r='1.4'/%3E%3Ccircle cx='210' cy='390' r='1'/%3E%3Ccircle cx='48' cy='480' r='1.6'/%3E%3Ccircle cx='420' cy='520' r='1'/%3E%3Ccircle cx='170' cy='610' r='1.4'/%3E%3Ccircle cx='310' cy='700' r='1'/%3E%3Ccircle cx='70' cy='790' r='1.2'/%3E%3Ccircle cx='390' cy='840' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+}
+body { background-attachment: fixed; }

@@ -70,7 +70,7 @@ export function PitchGraph({ raga, saHz, target, attempt, frames }: Props) {
             g.stroke();
             g.globalAlpha = 1;
             g.fillStyle = isSa || jeeva ? c.saffron : c.muted;
-            g.font = `600 ${octave === 0 ? 14 : 11}px Inter, sans-serif`;
+            g.font = `400 ${octave === 0 ? 14 : 11}px ${c.fontSans}`;
             g.fillText(label({ swara, octave }), 4, gy);
             if (raga.nyasaSwaras.includes(swara)) g.fillRect(GUTTER - 5, gy - 2, 4, 4);
           }

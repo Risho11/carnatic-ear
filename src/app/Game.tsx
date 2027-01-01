@@ -73,7 +73,7 @@ export function Game(p: { kattai: number; onBack: () => void }) {
   };
 
   return (
-    <main className="relative mx-auto h-dvh min-h-128 max-w-md overflow-hidden bg-surface">
+    <main className="relative mx-auto h-dvh min-h-128 max-w-md overflow-hidden sky">
       <div className="absolute inset-0"><FlappyCanvas game={game} onTick={tick} /></div>
 
       <header className="absolute inset-x-3 top-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2 tabular-nums">

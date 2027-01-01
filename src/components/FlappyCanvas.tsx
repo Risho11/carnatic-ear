@@ -27,6 +27,7 @@ export function FlappyCanvas({ game, onTick }: Props) {
     const g = canvas.getContext('2d')!;
     const c = readTheme();
     let raf = 0;
+    const trail: number[] = []; // recent bird heights, newest last
     let last: number | undefined;
 
     const draw = (now: number) => {
@@ -54,7 +55,7 @@ export function FlappyCanvas({ game, onTick }: Props) {
       // Both Sa lines, to orient by.
       g.strokeStyle = c.saffron;
       g.fillStyle = c.saffron;
-      g.font = `600 12px ${c.fontSans}`;
+      g.font = `12px ${c.fontSans}`;
       g.textAlign = 'left';
       for (const [cents, name] of [[0, 'S'], [1200, "S'"]] as const) {
         g.globalAlpha = 0.25;
@@ -73,50 +74,72 @@ export function FlappyCanvas({ game, onTick }: Props) {
       function drawGate(gate: Gate, isActive: boolean) {
         const x = birdX + gate.x * (w - birdX) - PIPE / 2;
         const mid = y(swaraCents(gate.swara));
-        const edge = gate.result === 'pass' ? c.good : gate.result === 'miss' ? c.clay
-          : isActive && state.hold > 0 ? c.good : c.saffron;
-        g.globalAlpha = isActive || gate.result ? 1 : 0.55;
-        g.fillStyle = c.raised;
+        const edge = gate.result === 'pass' ? c.good : gate.result === 'miss' ? c.voice
+          : isActive && state.hold > 0 ? c.good : c.ink;
+        g.fillStyle = gate.id % 2 ? c.pillar : c.clay;
         g.beginPath();
-        g.roundRect(x, -10, PIPE, mid - gapHalf + 10, 10);
-        g.roundRect(x, mid + gapHalf, PIPE, h - mid - gapHalf + 10, 10);
+        g.roundRect(x, -14, PIPE, Math.max(0, mid - gapHalf + 14), 14);
+        g.roundRect(x, mid + gapHalf, PIPE, Math.max(0, h - mid - gapHalf + 14), 14);
         g.fill();
         g.fillStyle = edge;
-        g.fillRect(x, mid - gapHalf - 4, PIPE, 4);
-        g.fillRect(x, mid + gapHalf, PIPE, 4);
+        g.fillRect(x + 8, mid - gapHalf - 6, PIPE - 16, 3);
+        g.fillRect(x + 8, mid + gapHalf + 3, PIPE - 16, 3);
+        const name = positionName(gate.swara);
         g.fillStyle = c.ink;
-        g.font = `600 17px ${c.fontDisplay}`;
+        g.font = `${name.length > 3 ? 17 : 26}px ${c.fontDisplay}`;
         g.textAlign = 'center';
-        const above = mid - gapHalf - 20;
-        g.fillText(positionName(gate.swara), x + PIPE / 2, above > TOP ? above : mid + gapHalf + 20);
-        g.globalAlpha = 1;
+        g.fillText(name, x + PIPE / 2, mid);
       }
 
-      // The bird.
+      // The bird, with a sparkle trail of where your voice has been.
       const by = y(state.bird);
-      g.fillStyle = c.voice;
+      trail.push(state.bird);
+      if (trail.length > 45) trail.shift();
+      g.strokeStyle = c.voice;
+      g.lineWidth = 4;
+      g.lineCap = g.lineJoin = 'round';
       g.beginPath();
-      g.arc(birdX, by, 11, 0, 2 * Math.PI);
+      trail.forEach((cents, i) => {
+        const tx = birdX - (trail.length - 1 - i) * (birdX / 45);
+        if (i) g.lineTo(tx, y(cents)); else g.moveTo(tx, y(cents));
+      });
+      g.stroke();
+      g.lineWidth = 1;
+      [8, 18, 30, 40].forEach((back, n) => {
+        const cents = trail[trail.length - 1 - back];
+        if (cents !== undefined) sparkle(birdX - back * (birdX / 45), y(cents) + (n % 2 ? -12 : 14), 5 + (n % 3) * 2, [c.saffron, c.ink, c.voice, c.good][n]);
+      });
+      g.fillStyle = c.voice;
+      g.strokeStyle = c.ink;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(birdX, by, 13, 0, 2 * Math.PI);
       g.fill();
-      g.beginPath(); // beak
-      g.moveTo(birdX + 9, by - 4);
-      g.lineTo(birdX + 18, by);
-      g.lineTo(birdX + 9, by + 4);
-      g.fillStyle = c.saffron;
-      g.fill();
+      g.stroke();
+      g.lineWidth = 1;
       g.fillStyle = c.bg;
       g.beginPath();
-      g.arc(birdX + 4, by - 4, 2.2, 0, 2 * Math.PI);
+      g.arc(birdX + 5, by - 4, 2.8, 0, 2 * Math.PI);
       g.fill();
       if (state.hold > 0) {
         g.strokeStyle = c.good;
         g.lineWidth = 3;
         g.beginPath();
-        g.arc(birdX, by, 17, -Math.PI / 2, -Math.PI / 2 + Math.min(1, state.hold / HOLD) * 2 * Math.PI);
+        g.arc(birdX, by, 19, -Math.PI / 2, -Math.PI / 2 + Math.min(1, state.hold / HOLD) * 2 * Math.PI);
         g.stroke();
         g.lineWidth = 1;
       }
     };
+    function sparkle(x: number, y: number, r: number, color: string) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(x, y - r);
+      g.quadraticCurveTo(x, y, x + r, y);
+      g.quadraticCurveTo(x, y, x, y + r);
+      g.quadraticCurveTo(x, y, x - r, y);
+      g.quadraticCurveTo(x, y, x, y - r);
+      g.fill();
+    }
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, [game]);
