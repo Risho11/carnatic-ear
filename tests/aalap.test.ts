@@ -3,7 +3,7 @@ import { guideStages } from '../src/exercises/aalap/guide';
 import { judgeLanding } from '../src/exercises/aalap/landing';
 import { TALAS, beatAt } from '../src/theory/tala';
 import { createHoldDetector, transcribe } from '../src/exercises/aalap/transcribe';
-import { SPEEDS, atSpeed, generatePhrase } from '../src/exercises/phrase/generate';
+import { SPEEDS, atSpeed, generatePhrase, notation } from '../src/exercises/phrase/generate';
 import { RAGAS, melakarta, noteCents, parseNote, ragaSwaras } from '../src/theory';
 
 const mohanam = RAGAS[0];
@@ -95,5 +95,17 @@ describe('phrase speeds', () => {
       expect(seconds(speed).count).toBe((phrase.notes.length - 1) * speed + 1);
       if (speed > 1) expect(atSpeed(phrase, speed, 0.375).phrase.notes.some((n) => n.gamaka === 'kampita')).toBe(false);
     }
+  });
+});
+
+describe('phrase notation', () => {
+  it('writes letters without variety numbers, barred by the thalam', () => {
+    const phrase = { id: 'x', notes: [
+      { note: 'S', beats: 2 }, { note: 'R2', beats: 1 }, { note: 'G3', beats: 1 }, { note: 'P', beats: 4 },
+      { note: 'D2', beats: 4 }, { note: 'P', beats: 2 }, { note: 'G3', beats: 2 }, { note: "S'", beats: 4 },
+    ] };
+    const adi = { id: 'adi', name: 'Adi', beats: ['clap', 'little', 'ring', 'middle', 'clap', 'wave', 'clap', 'wave'] as const };
+    expect(notation(phrase, { ...adi, beats: [...adi.beats] }).map((g) => g.replaceAll('\u2003', '  ')))
+      .toEqual(['S ,  R G  P ,  , ,', 'D ,  , ,', 'P ,  G ,', "S'"]);
   });
 });

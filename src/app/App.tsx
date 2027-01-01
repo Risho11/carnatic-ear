@@ -7,7 +7,7 @@ import { startClicks } from '../audio/synth/click';
 import { TalaBar, TalaControls, type TalaSettings } from '../components/Tala';
 import { PitchGraph, type Attempt } from '../components/PitchGraph';
 import { KattaiSlider, Pickers, RagaSelect } from '../components/Pickers';
-import { SPEEDS, atSpeed, generatePhrase } from '../exercises/phrase/generate';
+import { SPEEDS, atSpeed, generatePhrase, notation } from '../exercises/phrase/generate';
 import { Button } from '../components/ui';
 import { pickSwara, type Misses } from '../exercises/spotter/identify';
 import { scoreAttempt, type Score } from '../exercises/spotter/scoring';
@@ -29,6 +29,20 @@ interface Props {
   onKattai: (k: number) => void;
   onRaga: (id: string) => void;
   tala: TalaSettings;
+}
+
+/** Bar lines at the claps, a double bar where the cycle ends. */
+function Notation({ groups }: { groups: string[] }) {
+  return (
+    <span className="flex flex-wrap items-center justify-center gap-x-2 font-display text-base text-saffron">
+      {groups.map((g, i) => (
+        <span key={i} className="whitespace-nowrap">
+          {g}
+          {i < groups.length - 1 && <span className="pl-2 text-muted">{i === groups.length - 2 ? '||' : '|'}</span>}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings }: Props) {
@@ -204,7 +218,7 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
         ) : singing ? (tab === 'Phrase' ? 'Count in, then sing on 1.' : 'Sing now…')
           : result === 'quiet' ? 'I did not hear enough. Sing a little longer or louder.'
           : result ? <Feedback score={result} />
-          : phrase ? <span className="font-display text-2xl text-saffron">{phrase.notes.map((n) => n.note).join(' · ')}</span>
+          : phrase ? <Notation groups={notation(phrase, tala)} />
           : <>Sing <strong className="font-display text-2xl text-saffron">{chosen && (swaras.includes(chosen as SwaraId) || chosen === "S'" ? chosen : positionName(chosen as SwaraId))}</strong></>)}
       </p>
 

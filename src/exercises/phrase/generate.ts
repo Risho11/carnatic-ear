@@ -1,3 +1,4 @@
+import type { Tala } from '../../theory';
 import { noteCents, parseNote, type Prayoga, type PrayogaNote, type Raga } from '../../theory';
 
 /** Splits `halves` half-beats into note lengths: a beat, two half-beats, or a two-beat hold (karvai). */
@@ -60,4 +61,19 @@ export function atSpeed(phrase: Prayoga, speed: number, halfBeat: number): { phr
   const notes = [...Array.from({ length: speed }, () => body).flat(), { ...landing, beats: landing.beats * speed }]
     .map((n): PrayogaNote => (n.gamaka === 'kampita' && (speed > 1 || n.beats * unit < 0.3) ? { ...n, gamaka: 'plain' } : n));
   return { phrase: { ...phrase, notes }, unit };
+}
+
+/**
+ * The phrase written the usual way: one letter per half-beat, a comma where a note is held, split
+ * at each clap of the thalam. The last entry is the note that lands on the next sam.
+ */
+export function notation(phrase: Prayoga, tala: Tala): string[] {
+  const letter = (text: string) => text.replace(/[123]/, '');
+  const units = phrase.notes.slice(0, -1).flatMap((n) => [letter(n.note), ...Array<string>(n.beats - 1).fill(',')]);
+  const groups: string[][] = [];
+  tala.beats.forEach((kriya, i) => {
+    if (kriya === 'clap') groups.push([]);
+    groups[groups.length - 1].push(units.slice(i * 2, i * 2 + 2).join(' '));
+  });
+  return [...groups.map((g) => g.join('\u2003')), letter(phrase.notes[phrase.notes.length - 1].note)];
 }
