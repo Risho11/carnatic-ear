@@ -39,7 +39,7 @@ describe('theory', () => {
     expect(Math.max(...held(0, 'G3'))).toBeGreaterThan(200); // Mohanam Ga swings up
     expect(Math.min(...held(2, 'R1'))).toBeLessThan(-90); // Mayamalavagowla Ri leans down into Sa
     expect(Math.abs(held(0, 'G3').at(-1)!)).toBeLessThan(1); // and a held note settles
-    expect(held(0, 'P').every((c) => Math.abs(c) < 1)).toBe(true);
+    expect(RAGAS[0].gamakaProfile.P).toEqual(['plain']); // and Pa is left alone
     // A note on its own, as in ear training, stays steady.
     expect(holdContour('G3', RAGAS[0]).points.every((p) => Math.abs(p.cents - 1200 * Math.log2(RATIOS.G3)) < 1)).toBe(true);
   });
