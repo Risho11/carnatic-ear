@@ -22,9 +22,11 @@ interface Props {
   frames: RefObject<PitchFrame[]>;
   playback?: RefObject<Playback | null>;
   blooms?: RefObject<Bloom[]>;
+  /** Audio-clock time at which the target started playing, while it is being heard. */
+  heard?: RefObject<number | null>;
 }
 
-export function PitchGraph({ raga, saHz, target, attempt, frames, playback, blooms }: Props) {
+export function PitchGraph({ raga, saHz, target, attempt, frames, playback, blooms, heard }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export function PitchGraph({ raga, saHz, target, attempt, frames, playback, bloo
             g.globalAlpha = isSa || jeeva ? 0.55 : 1;
             g.lineWidth = isSa ? 2.5 : jeeva ? 2 : 1;
             g.beginPath();
-            const wavy = raga.gamakaProfile[swara]?.includes('kampita');
+            const wavy = raga.gamakaProfile[swara]?.some((t) => t === 'kampita' || t === 'irakka');
             for (let x = GUTTER; x <= w; x += 3) {
               const dy = wavy ? Math.sin(x / 5) * 2 : 0;
               if (x === GUTTER) g.moveTo(x, gy + dy); else g.lineTo(x, gy + dy);
@@ -139,6 +141,34 @@ export function PitchGraph({ raga, saHz, target, attempt, frames, playback, bloo
       }
       g.stroke();
 
+      // While the target is being heard, a light runs along it in time with the sound.
+      const started = heard?.current;
+      if (target && !current && started != null) {
+        const elapsed = Math.min(target.duration, Math.max(0, audioContext().currentTime - started));
+        const along = (t: number) => GUTTER + (t / target.duration) * (w - GUTTER);
+        const done = target.points.filter((p) => p.t <= elapsed);
+        g.strokeStyle = c.voice;
+        g.lineWidth = 4;
+        g.beginPath();
+        done.forEach((p, i) => { if (i) g.lineTo(along(p.t), y(p.cents)); else g.moveTo(along(p.t), y(p.cents)); });
+        g.stroke();
+        const tip = done.at(-1);
+        if (tip) {
+          [0.2, 0.45, 0.75].forEach((back, i) => {
+            const p = done[done.length - 1 - Math.round(back * 100)];
+            if (p) sparkle(g, along(p.t), y(p.cents) + (i % 2 ? -13 : 14), 5 + i, [c.saffron, c.ink, c.good][i]);
+          });
+          g.fillStyle = c.voice;
+          g.strokeStyle = c.ink;
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(along(tip.t), y(tip.cents), 7, 0, 2 * Math.PI);
+          g.fill();
+          g.stroke();
+        }
+        return;
+      }
+
       // Sparkles scattered along the voice, and a bright point at its tip.
       const colors = [c.saffron, c.ink, c.voice, c.good];
       let mark = NaN, tip: TracePoint | undefined;
@@ -178,7 +208,7 @@ export function PitchGraph({ raga, saHz, target, attempt, frames, playback, bloo
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [raga, saHz, target, attempt, frames, playback, blooms]);
+  }, [raga, saHz, target, attempt, frames, playback, blooms, heard]);
 
   return <canvas ref={ref} className="h-full w-full" role="img" aria-label="Your pitch against the swara lines" />;
 }

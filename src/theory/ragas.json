@@ -33,6 +33,7 @@
         "plain"
       ],
       "R2": [
+        "kampita",
         "jaru"
       ],
       "G3": [
@@ -298,6 +299,7 @@
         "plain"
       ],
       "R1": [
+        "irakka",
         "kampita"
       ],
       "G3": [
@@ -328,7 +330,7 @@
           {
             "note": "R1",
             "beats": 2.0,
-            "gamaka": "kampita"
+            "gamaka": "irakka"
           },
           {
             "note": "G3",

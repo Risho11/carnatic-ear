@@ -3,6 +3,8 @@ import { audioContext } from '../audio/context';
 import type { PitchFrame } from '../audio/pitch/types';
 import { createTanpura } from '../audio/synth/tanpura';
 import { playContour } from '../audio/synth/voice';
+import { startClicks } from '../audio/synth/click';
+import { TalaBar, TalaControls, type TalaSettings } from '../components/Tala';
 import { PitchGraph, type Attempt } from '../components/PitchGraph';
 import { KattaiSlider, Pickers, RagaSelect } from '../components/Pickers';
 import { generatePhrase } from '../exercises/phrase/generate';
@@ -10,7 +12,7 @@ import { Button } from '../components/ui';
 import { pickSwara, type Misses } from '../exercises/spotter/identify';
 import { scoreAttempt, type Score } from '../exercises/spotter/scoring';
 import {
-  CHROMATIC, KATTAIS, POSITIONS, RAGAS, holdContour, positionName, hzToCents, label, melakarta, nearestSwara, ragaSwaras, renderContour,
+  CHROMATIC, KATTAIS, POSITIONS, RAGAS, holdContour, positionName, hzToCents, label, melakarta, nearestSwara, ragaSwaras, renderContour, TALAS,
   type Contour, type Prayoga, type SwaraId,
 } from '../theory';
 import { useMic } from './useMic';
@@ -26,9 +28,10 @@ interface Props {
   ragaId: string;
   onKattai: (k: number) => void;
   onRaga: (id: string) => void;
+  tala: TalaSettings;
 }
 
-export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
+export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings }: Props) {
   const [mode, setMode] = useState<Mode>(tab === 'Ear' ? 'hear' : 'sing');
   const [choice, setChoice] = useState<Choice>({ note: 'G3' });
   const [mystery, setMystery] = useState<SwaraId | null>(null);
@@ -45,6 +48,13 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
   // The mystery game covers every pitch, so its graph and readout do too.
   const scale = mode === 'hear' ? CHROMATIC : raga;
 
+  const tala = TALAS.find((t) => t.id === talaSettings.talaId) ?? TALAS[0];
+  const beatSeconds = 60 / talaSettings.bpm;
+  const [talaStart, setTalaStart] = useState<number | null>(null);
+  const stopClicks = useRef<(() => void) | null>(null);
+  const quietTala = () => { stopClicks.current?.(); stopClicks.current = null; setTalaStart(null); };
+  const runTala = (start: number) => { quietTala(); stopClicks.current = startClicks(tala, beatSeconds, start); setTalaStart(start); };
+
   const frames = useRef<PitchFrame[]>([]);
   const attempt = useRef<Attempt | null>(null);
   const misses = useRef<Misses>({});
@@ -55,14 +65,25 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
 
   const target: Contour | null = useMemo(() => {
     if (mode === 'hear') return guess && mystery ? holdContour(mystery, raga) : null;
-    return 'note' in choice ? holdContour(choice.note, raga) : renderContour(choice.prayoga, raga);
-  }, [mode, choice, raga, guess, mystery]);
+    // Two swaras to a beat, so phrases sit on the thalam.
+    return 'note' in choice ? holdContour(choice.note, raga) : renderContour(choice.prayoga, raga, beatSeconds / 2);
+  }, [mode, choice, raga, guess, mystery, beatSeconds]);
+
+  // While the app is making sound the mic hears it too, so nothing is drawn or scored from it.
+  const deafUntil = useRef(0);
+  const heard = useRef<number | null>(null);
+  const deafFor = (seconds: number) => {
+    deafUntil.current = audioContext().currentTime + seconds + 0.35;
+    frames.current = [];
+    setLive(null);
+  };
 
   const mic = useMic((frame) => {
+    if (frame.time < deafUntil.current) return;
     frames.current.push(frame);
     while (frames.current[0].time < frame.time - 7) frames.current.shift();
     const current = attempt.current;
-    if (current && singing) {
+    if (current && singing && frame.time >= current.start) {
       current.trace.push({ t: frame.time - current.start, cents: frame.hz ? hzToCents(frame.hz, saHz) : null });
     }
     if (frame.time - lastReadout.current > 0.12) {
@@ -76,8 +97,11 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
   const quiet = () => {
     stopSound.current?.();
     stopSound.current = null;
+    deafUntil.current = 0;
+    heard.current = null;
     window.clearTimeout(timer.current);
     attempt.current = null;
+    quietTala();
     setSinging(false);
     setResult(null);
     tanpura.current?.setLevel(DRONE);
@@ -85,8 +109,11 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
 
   const play = (contour: Contour) => {
     quiet();
+    deafFor(contour.duration);
     tanpura.current?.setLevel(DUCKED);
-    stopSound.current = playContour(contour, saHz, () => tanpura.current?.setLevel(DRONE));
+    // Follow along only when what is playing is the line on screen.
+    if (target && contour.duration === target.duration) heard.current = audioContext().currentTime + 0.05;
+    stopSound.current = playContour(contour, saHz, () => { heard.current = null; tanpura.current?.setLevel(DRONE); });
   };
 
   useEffect(() => {
@@ -96,7 +123,7 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
   }, [droneOn, saHz]);
 
   // Leaving the screen silences any playback and pending scoring.
-  useEffect(() => () => { stopSound.current?.(); window.clearTimeout(timer.current); }, []);
+  useEffect(() => () => { stopSound.current?.(); stopClicks.current?.(); window.clearTimeout(timer.current); }, []);
 
   // A new shruti or raga starts the exercise afresh.
   useEffect(() => {
@@ -126,15 +153,20 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
   const sing = async () => {
     quiet();
     if (!target || !(await mic.start())) return;
-    const current: Attempt = { start: audioContext().currentTime, trace: [] };
+    // A phrase gets one full cycle counted in, and begins on sam.
+    const now = audioContext().currentTime + 0.1;
+    const countIn = tab === 'Phrase' ? tala.beats.length * beatSeconds : 0;
+    const current: Attempt = { start: now + countIn, trace: [] };
+    if (countIn) runTala(now);
     attempt.current = current;
     setSinging(true);
     tanpura.current?.setLevel(DUCKED);
     timer.current = window.setTimeout(() => {
+      quietTala();
       setSinging(false);
       setResult(scoreAttempt(current.trace, target) ?? 'quiet');
       tanpura.current?.setLevel(DRONE);
-    }, (target.duration + 1) * 1000);
+    }, (countIn + target.duration + 1) * 1000);
   };
 
   const select = (next: Choice) => { quiet(); setChoice(next); };
@@ -150,7 +182,7 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
       {tab === 'Phrase' ? <RagaSelect ragaId={ragaId} onRaga={onRaga} /> : <Pickers kattai={kattai} ragaId={ragaId} onKattai={onKattai} onRaga={onRaga} />}
 
       <section className="relative min-h-56 flex-1 rounded-card bg-surface p-2">
-        <div className="absolute inset-2"><PitchGraph raga={scale} saHz={saHz} target={target} attempt={attempt} frames={frames} /></div>
+        <div className="absolute inset-2"><PitchGraph raga={scale} saHz={saHz} target={target} attempt={attempt} frames={frames} heard={heard} /></div>
         {live && (
           <div className="pointer-events-none absolute right-3 top-2 text-right tabular-nums">
             <div className="font-display text-3xl text-voice">{live.name}</div>
@@ -165,7 +197,7 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
           : !guess ? 'Which swara was that?'
           : guess === mystery ? `Yes, ${positionName(mystery)}. (${tally.right}/${tally.total})`
           : `It was ${positionName(mystery)}, not ${positionName(guess)}. Compare them. (${tally.right}/${tally.total})`
-        ) : singing ? 'Sing now…'
+        ) : singing ? (tab === 'Phrase' ? 'Count in, then sing on 1.' : 'Sing now…')
           : result === 'quiet' ? 'I did not hear enough. Sing a little longer or louder.'
           : result ? <Feedback score={result} />
           : phrase ? <span className="font-display text-2xl text-saffron">{phrase.notes.map((n) => n.note).join(' · ')}</span>
@@ -174,13 +206,15 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
 
       {tab === 'Phrase' ? (
         <>
+          <TalaBar tala={tala} beatSeconds={beatSeconds} start={talaStart} countIn={singing ? tala.beats.length : 0} />
+          <TalaControls {...talaSettings} disabled={singing} />
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <KattaiSlider kattai={kattai} onKattai={onKattai} />
             <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <Button onClick={() => select({ prayoga: generatePhrase(raga) })}>New</Button>
-            <Button onClick={() => play(target!)}>Hear it</Button>
+            <Button onClick={() => { play(target!); runTala(audioContext().currentTime + 0.05); timer.current = window.setTimeout(quietTala, target!.duration * 1000 + 100); }}>Hear it</Button>
             <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
           </div>
         </>

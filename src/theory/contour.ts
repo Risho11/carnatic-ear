@@ -13,7 +13,7 @@ const KAMPITA_ONSET = 0.08;
  * Turns a prayoga into a timed pitch curve, used both for playback and as the target on the graph.
  * The gamaka shapes are deliberate approximations; recorded contours can replace them (adapters/).
  */
-export function renderContour(prayoga: Prayoga, raga: Raga): Contour {
+export function renderContour(prayoga: Prayoga, raga: Raga, unit = BEAT_SECONDS): Contour {
   const scale = [-1, 0, 1, 2].flatMap((octave) => ragaSwaras(raga).map((swara) => noteCents({ swara, octave }, raga)));
   const points: ContourPoint[] = [];
   const spans: Contour['spans'] = [];
@@ -23,7 +23,7 @@ export function renderContour(prayoga: Prayoga, raga: Raga): Contour {
     const target = noteCents(parseNote(note), raga);
     const below = Math.max(...scale.filter((c) => c < target - 1));
     const above = Math.min(...scale.filter((c) => c > target + 1));
-    const length = beats * BEAT_SECONDS;
+    const length = beats * unit;
     for (let t = 0; t < length - 1e-9; t += STEP) {
       points.push({ t: start + t, cents: shape(gamaka, t, length, target, previous ?? (gamaka === 'plain' ? target : below), below, above) });
     }
@@ -39,9 +39,14 @@ function shape(tag: GamakaTag, t: number, length: number, target: number, from: 
   switch (tag) {
     case 'kampita': { // one quick dip and back, shaped after measurements of a sung reference
       const x = (t - KAMPITA_ONSET) / KAMPITA_CYCLE;
-      if (x <= 0) return from === below ? target : from + (target - from) * ease(t / KAMPITA_ONSET); // glide in
+      if (x <= 0) return from + (target - from) * ease(t / KAMPITA_ONSET); // glide in
       if (x >= 1) return target;
       return target - Math.min(90, target - below) * (1 - Math.cos(2 * Math.PI * x)) / 2;
+    }
+    case 'irakka': { // stoop: come down from the swara above, then lean toward the one below and return
+      if (t < 0.14) return above + (target - above) * ease(t / 0.14);
+      const x = (t - 0.14) / Math.min(0.28, Math.max(0.1, length - 0.14));
+      return x < 1 ? target - (target - below) * 0.6 * Math.sin(Math.PI * x) : target;
     }
     case 'jaru': return from + (target - from) * ease(t / (length * 0.5));
     case 'nokku': return above + (target - above) * ease(t / 0.12);

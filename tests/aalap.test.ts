@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { guideStages } from '../src/exercises/aalap/guide';
+import { judgeLanding } from '../src/exercises/aalap/landing';
+import { TALAS, beatAt } from '../src/theory/tala';
 import { createHoldDetector, transcribe } from '../src/exercises/aalap/transcribe';
 import { generatePhrase } from '../src/exercises/phrase/generate';
 import { RAGAS, melakarta, noteCents, parseNote, ragaSwaras } from '../src/theory';
@@ -44,6 +46,18 @@ describe('aalap help', () => {
     expect(stages[0].text).toBe('Settle on S');
     expect(stages.at(-1)!.text).toBe('Come home to S');
     expect(guideStages(melakarta(1)).length).toBeGreaterThan(3);
+  });
+});
+
+describe('thalam', () => {
+  it('counts the usual cycle lengths', () => {
+    expect(TALAS.map((x) => x.beats.length)).toEqual([8, 6, 7, 5]);
+    expect(beatAt(TALAS[0], 0.75, 6.1)).toEqual({ count: 8, beat: 0 });
+  });
+  it('accepts a held resting swara on sam, and nothing else', () => {
+    expect(judgeLanding(sing([3, 386]), 2, 0.75, mohanam)).toBe(true);
+    expect(judgeLanding(sing([3, 204]), 2, 0.75, mohanam)).toBe(false);
+    expect(judgeLanding(sing([3, null]), 2, 0.75, mohanam)).toBeNull();
   });
 });
 

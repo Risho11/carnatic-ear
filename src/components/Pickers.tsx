@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { KATTAIS, RAGAS, melakarta } from '../theory';
+import { RagaInfo } from './RagaInfo';
 
 const box = 'w-full rounded-card bg-surface px-3 text-base';
 const MELAKARTAS = Array.from({ length: 72 }, (_, i) => melakarta(i + 1));
 
 export function RagaSelect(p: { ragaId: string; onRaga: (id: string) => void }) {
+  const [info, setInfo] = useState(false);
   return (
-    <select className={box} value={p.ragaId} onChange={(e) => p.onRaga(e.target.value)} aria-label="Raga">
-      <optgroup label="Ragas">{RAGAS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>
-      <optgroup label="Melakartas">{MELAKARTAS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>
-    </select>
+    <div className="grid grid-cols-[1fr_auto] gap-2">
+      <select className={box} value={p.ragaId} onChange={(e) => p.onRaga(e.target.value)} aria-label="Raga">
+        <optgroup label="Ragas">{RAGAS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>
+        <optgroup label="Melakartas">{MELAKARTAS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>
+      </select>
+      <button type="button" className="w-12 rounded-card bg-surface text-xl text-saffron" aria-label="About this raga" onClick={() => setInfo(true)}>ⓘ</button>
+      {info && <RagaInfo raga={[...RAGAS, ...MELAKARTAS].find((r) => r.id === p.ragaId)!} onClose={() => setInfo(false)} />}
+    </div>
   );
 }
 

@@ -21,8 +21,10 @@ export function generatePhrase(raga: Raga, random = Math.random): Prayoga {
   }
   const notes: PrayogaNote[] = walk.map((note, i) => {
     const last = i === walk.length - 1;
-    const shake = (last || random() < 0.25) && raga.gamakaProfile[parseNote(note).swara]?.includes('kampita');
-    return { note, beats: last ? 3 : pick([1, 1, 2]), gamaka: shake ? 'kampita' : 'plain' };
+    // A swara's own movement comes out most of the time, and always where the phrase dwells.
+    const own = raga.gamakaProfile[parseNote(note).swara]?.find((g) => g === 'kampita' || g === 'irakka');
+    const beats = last ? 4 : own ? 2 : pick([1, 1, 2]);
+    return { note, beats, gamaka: own && (beats > 1 || random() < 0.6) ? own : 'plain' };
   });
   return { id: notes.map((n) => n.note).join('-'), notes };
 }
