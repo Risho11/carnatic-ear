@@ -43,16 +43,33 @@ export function generatePhrase(raga: Raga, cycleBeats = 8, random = Math.random)
 }
 
 /**
- * The phrase written the usual way: one letter per beat, a comma where a note is held, split at
- * each clap of the thalam. The last entry is the note that lands on the next sam.
+ * A fresh phrase for one cycle at 1st speed (one swara a beat) or 2nd speed (two a beat). The
+ * faster one has twice the swaras rather than a repeat, all plain so they do not shake. `unit`
+ * is the seconds one of its beat-counts lasts.
  */
-export function notation(phrase: Prayoga, tala: Tala): string[] {
+export function phraseAtSpeed(raga: Raga, tala: Tala, speed: number, random = Math.random): Prayoga {
+  const phrase = generatePhrase(raga, tala.beats.length * speed, random);
+  if (speed === 1) return phrase;
+  const last = phrase.notes.length - 1;
+  return {
+    ...phrase,
+    // The landing note keeps its two beats.
+    notes: phrase.notes.map((n, i) => ({ ...n, gamaka: 'plain', beats: i === last ? n.beats * speed : n.beats })),
+  };
+}
+
+/**
+ * The phrase written the usual way: one letter per swara (`speed` of them to a beat), a comma
+ * where a note is held, split at each clap of the thalam. The last entry lands on the next sam.
+ */
+export function notation(phrase: Prayoga, tala: Tala, speed = 1): string[] {
   const letter = (text: string) => text.replace(/[123]/, '');
   const units = phrase.notes.slice(0, -1).flatMap((n) => [letter(n.note), ...Array<string>(n.beats - 1).fill(',')]);
   const groups: string[][] = [];
   tala.beats.forEach((kriya, i) => {
     if (kriya === 'clap') groups.push([]);
-    groups[groups.length - 1].push(units[i]);
+    groups[groups.length - 1].push(units.slice(i * speed, (i + 1) * speed).join(' '));
   });
-  return [...groups.map((g) => g.join(' ')), letter(phrase.notes[phrase.notes.length - 1].note)];
+  const between = speed === 1 ? ' ' : '\u2003';
+  return [...groups.map((g) => g.join(between)), letter(phrase.notes[phrase.notes.length - 1].note)];
 }

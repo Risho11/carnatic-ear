@@ -3,7 +3,7 @@ import { guideStages } from '../src/exercises/aalap/guide';
 import { judgeLanding } from '../src/exercises/aalap/landing';
 import { TALAS, beatAt } from '../src/theory/tala';
 import { createHoldDetector, transcribe } from '../src/exercises/aalap/transcribe';
-import { generatePhrase, notation } from '../src/exercises/phrase/generate';
+import { generatePhrase, notation, phraseAtSpeed } from '../src/exercises/phrase/generate';
 import { RAGAS, melakarta, noteCents, parseNote, ragaSwaras } from '../src/theory';
 
 const mohanam = RAGAS[0];
@@ -88,5 +88,15 @@ describe('phrase notation', () => {
     const notes = ['S', 'R2', 'G3', 'M1', 'P', 'D2', 'N3', "S'", "S'"].map((note, i) => ({ note, beats: i === 8 ? 2 : 1 }));
     const phrase = { id: 'x', notes };
     expect(notation(phrase, TALAS[0])).toEqual(['S R G M', 'P D', "N S'", "S'"]);
+  });
+});
+
+describe('second speed', () => {
+  it('has two new swaras a beat, not the phrase again', () => {
+    const phrase = phraseAtSpeed(RAGAS[0], TALAS[0], 2);
+    const body = phrase.notes.slice(0, -1);
+    expect(body.reduce((a, n) => a + n.beats, 0)).toBe(16);
+    expect(phrase.notes.every((n) => n.gamaka === 'plain')).toBe(true);
+    expect(notation(phrase, TALAS[0], 2)).toHaveLength(4);
   });
 });
