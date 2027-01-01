@@ -5,7 +5,9 @@ import { pickSwara } from '../spotter/identify';
 export const TOLERANCE = 50; // cents either side of the swara
 export const LIVES = 3;
 /** Seconds on pitch needed to fly through. */
-export const HOLD = 0.3;
+export const HOLD = 0.2;
+/** How much faster the gate rushes in once you are holding its swara. */
+export const RUSH = 3;
 /** Seconds of singing that counts as a real attempt, not a blip or a breath. */
 export const ATTEMPT = 0.5;
 /** Seconds of off-pitch singing allowed at a gate that waited for you. */
@@ -35,8 +37,8 @@ export const offsetFrom = (cents: number, swara: SwaraId) =>
 
 export const onPitch = (cents: number, swara: SwaraId) => Math.abs(offsetFrom(cents, swara)) <= TOLERANCE;
 
-/** Seconds a gate takes to travel one unit: slow, and only slightly quicker as you go. */
-export const travelSeconds = (score: number) => Math.max(5, 6.5 - score * 0.05);
+/** Seconds a gate takes to travel one unit; quicker as you go. */
+export const travelSeconds = (score: number) => Math.max(1.6, 2.6 - score * 0.06);
 
 export interface Gate { id: number; swara: SwaraId; x: number; result?: 'pass' | 'miss' }
 
@@ -87,7 +89,7 @@ export function step(state: GameState, cents: number | null, dt: number, random:
   sang = cents !== null ? Math.min(1, sang + dt) : Math.max(0, sang - dt);
 
   if (waiting === null) {
-    const move = dt / travelSeconds(score);
+    const move = (dt / travelSeconds(score)) * (on && hold >= HOLD ? RUSH : 1);
     // Never carry a gate past the bird before it has been judged.
     const shift = Math.min(move, Math.max(0, target.x));
     gates = gates.map((g) => ({ ...g, x: g.x - shift }));
