@@ -1,0 +1,193 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { audioContext } from '../audio/context';
+import type { PitchFrame } from '../audio/pitch/types';
+import { playClip } from '../audio/synth/clip';
+import { createTanpura } from '../audio/synth/tanpura';
+import { KattaiSelect, RagaSelect } from '../components/Pickers';
+import { PitchGraph, type Attempt, type Playback } from '../components/PitchGraph';
+import { Button } from '../components/ui';
+import { guideStages } from '../exercises/aalap/guide';
+import { createHoldDetector, nameOf, transcribe, type Bloom, type Sung } from '../exercises/aalap/transcribe';
+import type { TracePoint } from '../exercises/spotter/scoring';
+import { KATTAIS, RAGAS, hzToCents, melakarta } from '../theory';
+import { useMic } from './useMic';
+
+const MAX_SECONDS = 180;
+const DRONE = 0.5;
+
+interface Props {
+  kattai: number;
+  ragaId: string;
+  onKattai: (k: number) => void;
+  onRaga: (id: string) => void;
+}
+
+interface Take { audio: Blob; trace: TracePoint[]; sung: Sung[] }
+
+export function Aalap({ kattai, ragaId, onKattai, onRaga }: Props) {
+  const raga = useMemo(() => RAGAS.find((r) => r.id === ragaId) ?? melakarta(+ragaId.slice(5)), [ragaId]);
+  const saHz = KATTAIS[kattai].hz;
+  const stages = useMemo(() => guideStages(raga), [raga]);
+  const [singing, setSinging] = useState(false);
+  const [take, setTake] = useState<Take | null>(null);
+  const [playing, setPlaying] = useState<number | 'all' | null>(null);
+  const [droneOn, setDroneOn] = useState(false);
+  const [guideOn, setGuideOn] = useState(true);
+  const [stage, setStage] = useState(0);
+  const [current, setCurrent] = useState<{ name: string; inRaga: boolean } | null>(null);
+  const [note, setNote] = useState('');
+
+  const frames = useRef<PitchFrame[]>([]);
+  const noAttempt = useRef<Attempt | null>(null);
+  const blooms = useRef<Bloom[]>([]);
+  const playback = useRef<Playback | null>(null);
+  const session = useRef<{ start: number; trace: TracePoint[]; finish: () => Promise<Blob>; hold: ReturnType<typeof createHoldDetector>; held: number } | null>(null);
+  const tanpura = useRef<ReturnType<typeof createTanpura> | null>(null);
+  const stopClip = useRef<(() => void) | null>(null);
+  const timer = useRef<number>(undefined);
+  const lastReadout = useRef(0);
+
+  const mic = useMic((frame) => {
+    const active = session.current;
+    if (!active) return;
+    frames.current.push(frame);
+    while (frames.current[0].time < frame.time - 7) frames.current.shift();
+    const cents = frame.hz ? hzToCents(frame.hz, saHz) : null;
+    active.trace.push({ t: frame.time - active.start, cents });
+    const bloom = active.hold(frame.time, cents);
+    if (bloom) {
+      blooms.current = [...blooms.current.filter((b) => frame.time - b.time < 7), bloom];
+      setNote(bloom.inRaga ? '' : `${bloom.name} is outside ${raga.name}`);
+      const goal = stages[stage]?.note;
+      // Two rests on the suggested swara move the guide along.
+      if (goal && bloom.swara.swara === goal.swara && bloom.swara.octave === goal.octave && ++active.held >= 2) {
+        active.held = 0;
+        setStage((s) => Math.min(stages.length - 1, s + 1));
+      }
+    }
+    if (frame.time - lastReadout.current > 0.12) {
+      lastReadout.current = frame.time;
+      setCurrent(cents === null ? null : nameOf(cents, raga));
+    }
+  });
+
+  const silence = () => {
+    stopClip.current?.();
+    stopClip.current = null;
+    playback.current = null;
+    setPlaying(null);
+    tanpura.current?.setLevel(DRONE);
+  };
+
+  const stop = async () => {
+    const active = session.current;
+    if (!active) return;
+    session.current = null;
+    window.clearTimeout(timer.current);
+    const audio = await active.finish();
+    setSinging(false);
+    setCurrent(null);
+    setNote('');
+    const sung = transcribe(active.trace, raga);
+    setTake({ audio, trace: active.trace, sung });
+    mic.stop();
+  };
+  const latestStop = useRef(stop);
+  latestStop.current = stop;
+
+  const start = async () => {
+    silence();
+    audioContext();
+    if (!(await mic.start()) || session.current) return;
+    frames.current = [];
+    blooms.current = [];
+    setTake(null);
+    setStage(0);
+    session.current = { start: audioContext().currentTime, trace: [], finish: mic.record(), hold: createHoldDetector(raga), held: 0 };
+    timer.current = window.setTimeout(() => void latestStop.current(), MAX_SECONDS * 1000);
+    setSinging(true);
+  };
+
+  const replay = (from: number, to: number, which: number | 'all') => {
+    if (!take) return;
+    silence();
+    tanpura.current?.setLevel(0.12);
+    playback.current = { trace: take.trace, from, to, startedAt: audioContext().currentTime };
+    setPlaying(which);
+    // The last picture stays on screen after the sound ends.
+    stopClip.current = playClip(take.audio, from, to - from, () => { setPlaying(null); tanpura.current?.setLevel(DRONE); });
+  };
+
+  useEffect(() => {
+    if (!droneOn) return;
+    tanpura.current = createTanpura(saHz);
+    return () => { tanpura.current?.stop(); tanpura.current = null; };
+  }, [droneOn, saHz]);
+
+  // A new raga or shruti clears the take; leaving the screen stops everything.
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    stopClip.current?.();
+    if (session.current) void session.current.finish().catch(() => {});
+    session.current = null;
+  }, []);
+  const reset = (change: () => void) => {
+    silence();
+    session.current = null;
+    window.clearTimeout(timer.current);
+    mic.stop();
+    frames.current = [];
+    blooms.current = [];
+    setSinging(false);
+    setTake(null);
+    setStage(0);
+    setCurrent(null);
+    setNote('');
+    change();
+  };
+
+  const seconds = take?.trace.at(-1)?.t ?? 0;
+
+  return (
+    <main className="flex h-full min-h-144 flex-col gap-3 p-3">
+      <RagaSelect ragaId={ragaId} onRaga={(id) => reset(() => onRaga(id))} />
+
+      <section className="relative min-h-48 flex-1 rounded-card bg-surface/80 p-2">
+        <div className="absolute inset-2">
+          <PitchGraph raga={raga} saHz={saHz} target={null} attempt={noAttempt} frames={frames} playback={playback} blooms={blooms} />
+        </div>
+        {current && <div className={`pointer-events-none absolute right-3 top-2 font-display text-4xl ${current.inRaga ? 'text-voice' : 'text-muted'}`}>{current.name}</div>}
+      </section>
+
+      {take ? (
+        <div>
+          <p className="mb-2 text-center text-muted">{take.sung.length ? 'You sang. Tap one to hear it.' : 'No swara held long enough to name.'}</p>
+          <ol className="flex max-h-28 flex-wrap justify-center gap-2 overflow-y-auto" data-testid="sung">
+            {take.sung.map((s, i) => (
+              <li key={s.start}>
+                <Button tone={playing === i ? 'accent' : 'plain'} className={`font-display text-xl ${s.inRaga ? '' : 'italic text-muted'} ${s.shake ? 'underline decoration-wavy underline-offset-4' : ''}`}
+                  aria-label={`${s.name}${s.shake ? ' with a shake' : ''}${s.inRaga ? '' : ', outside the raga'}`}
+                  onClick={() => replay(Math.max(0, s.start - 0.25), Math.min(seconds, s.end + 0.25), i)}>{s.name}</Button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <p className="min-h-14 text-center" aria-live="polite">
+          {mic.error || note || (guideOn ? <span className="font-display text-2xl text-saffron">{stages[stage].text}</span> : 'Sing freely.')}
+        </p>
+      )}
+
+      <div className="grid grid-cols-3 gap-2">
+        <Button aria-pressed={guideOn} onClick={() => setGuideOn(!guideOn)}>{guideOn ? 'Guide on' : 'Guide off'}</Button>
+        <Button disabled={!singing || !guideOn || stage >= stages.length - 1} onClick={() => setStage(stage + 1)}>Next idea</Button>
+        <Button disabled={!take || singing} onClick={() => playing === 'all' ? silence() : replay(0, seconds, 'all')}>{playing === 'all' ? 'Stop' : 'Replay'}</Button>
+      </div>
+      <div className="grid grid-cols-[3fr_2fr] gap-2">
+        <KattaiSelect kattai={kattai} onKattai={(k) => reset(() => onKattai(k))} />
+        <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
+      </div>
+      <Button tone="primary" onClick={singing ? stop : start}>{singing ? 'Stop' : take ? 'Sing again' : 'Start singing'}</Button>
+    </main>
+  );
+}

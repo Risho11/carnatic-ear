@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { guideStages } from '../src/exercises/aalap/guide';
+import { createHoldDetector, transcribe } from '../src/exercises/aalap/transcribe';
+import { generatePhrase } from '../src/exercises/phrase/generate';
+import { RAGAS, melakarta, noteCents, parseNote, ragaSwaras } from '../src/theory';
+
+const mohanam = RAGAS[0];
+const STEP = 0.021;
+/** Builds a trace from [seconds, cents | shape] pieces. */
+function sing(...pieces: [number, number | null | ((t: number) => number)][]) {
+  const out: { t: number; cents: number | null }[] = [];
+  let t = 0;
+  for (const [length, v] of pieces) {
+    for (let local = 0; local < length; local += STEP, t += STEP) out.push({ t, cents: typeof v === 'function' ? v(local) : v });
+  }
+  return out;
+}
+const slide = (a: number, b: number, length: number) => (t: number) => a + ((b - a) * t) / length;
+
+describe('transcribe', () => {
+  it('lists held swaras and skips the slides between them', () => {
+    const got = transcribe(sing([0.6, 0], [0.25, slide(0, 386, 0.25)], [0.6, 390], [0.2, null], [0.6, 702]), mohanam);
+    expect(got.map((s) => s.name)).toEqual(['S', 'G3', 'P']);
+  });
+  it('names a shaken swara once and marks it', () => {
+    const got = transcribe(sing([1.2, (t) => 386 - 90 * (1 - Math.cos(2 * Math.PI * 5 * t))]), mohanam);
+    expect(got.map((s) => [s.name, s.shake])).toEqual([['G3', true]]);
+  });
+  it('does not force an outside note into the raga', () => {
+    const got = transcribe(sing([0.7, 498]), mohanam);
+    expect(got.map((s) => [s.name, s.inRaga])).toEqual([['M1', false]]);
+  });
+  it('hears nothing in silence', () => expect(transcribe(sing([1, null]), mohanam)).toEqual([]));
+});
+
+describe('aalap help', () => {
+  it('blooms once per held swara', () => {
+    const hold = createHoldDetector(mohanam);
+    const blooms = sing([1, 386], [1, 702]).flatMap((p) => hold(p.t, p.cents) ?? []);
+    expect(blooms.map((b) => [b.name, b.strong])).toEqual([['G3', true], ['P', true]]);
+  });
+  it('guides from Sa and back', () => {
+    const stages = guideStages(mohanam);
+    expect(stages[0].text).toBe('Settle on S');
+    expect(stages.at(-1)!.text).toBe('Come home to S');
+    expect(guideStages(melakarta(1)).length).toBeGreaterThan(3);
+  });
+});
+
+describe('generated phrases', () => {
+  it('stay in the raga, follow its scale and come to rest', () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const raga of [...RAGAS, melakarta(1), melakarta(72)]) {
+      for (let i = 0; i < 30; i++) {
+        const notes = generatePhrase(raga, random).notes.map((n) => parseNote(n.note));
+        expect(notes.length).toBeGreaterThanOrEqual(5);
+        for (const n of notes) expect(ragaSwaras(raga)).toContain(n.swara);
+        for (let k = 1; k < notes.length; k++) expect(Math.abs(noteCents(notes[k], raga) - noteCents(notes[k - 1], raga))).toBeLessThan(450);
+      }
+    }
+  });
+});

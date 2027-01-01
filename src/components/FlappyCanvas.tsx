@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { HOLD, TOLERANCE, activeGate, swaraCents, type GameState, type Gate } from '../exercises/flappy/game';
 import { readTheme } from '../styles/theme';
+import { sparkle } from './sparkle';
 import { positionName } from '../theory';
 
 const LOW = -80;
@@ -107,7 +108,7 @@ export function FlappyCanvas({ game, onTick }: Props) {
       g.lineWidth = 1;
       [8, 18, 30, 40].forEach((back, n) => {
         const cents = trail[trail.length - 1 - back];
-        if (cents !== undefined) sparkle(birdX - back * (birdX / 45), y(cents) + (n % 2 ? -12 : 14), 5 + (n % 3) * 2, [c.saffron, c.ink, c.voice, c.good][n]);
+        if (cents !== undefined) sparkle(g, birdX - back * (birdX / 45), y(cents) + (n % 2 ? -12 : 14), 5 + (n % 3) * 2, [c.saffron, c.ink, c.voice, c.good][n]);
       });
       g.fillStyle = c.voice;
       g.strokeStyle = c.ink;
@@ -130,16 +131,6 @@ export function FlappyCanvas({ game, onTick }: Props) {
         g.lineWidth = 1;
       }
     };
-    function sparkle(x: number, y: number, r: number, color: string) {
-      g.fillStyle = color;
-      g.beginPath();
-      g.moveTo(x, y - r);
-      g.quadraticCurveTo(x, y, x + r, y);
-      g.quadraticCurveTo(x, y, x, y + r);
-      g.quadraticCurveTo(x, y, x - r, y);
-      g.quadraticCurveTo(x, y, x, y - r);
-      g.fill();
-    }
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, [game]);

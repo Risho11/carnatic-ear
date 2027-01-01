@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../audio/context';
 import type { PitchFrame } from '../audio/pitch/types';
 import { createTanpura } from '../audio/synth/tanpura';
 import { playContour } from '../audio/synth/voice';
 import { PitchGraph, type Attempt } from '../components/PitchGraph';
-import { Pickers } from '../components/Pickers';
+import { KattaiSelect, Pickers, RagaSelect } from '../components/Pickers';
+import { generatePhrase } from '../exercises/phrase/generate';
 import { Button } from '../components/ui';
 import { pickSwara, type Misses } from '../exercises/spotter/identify';
 import { scoreAttempt, type Score } from '../exercises/spotter/scoring';
@@ -20,15 +21,15 @@ const DRONE = 0.5;
 const DUCKED = 0.12;
 
 interface Props {
-  nav: ReactNode;
+  tab: 'Ear' | 'Phrase';
   kattai: number;
   ragaId: string;
   onKattai: (k: number) => void;
   onRaga: (id: string) => void;
 }
 
-export function App({ nav, kattai, ragaId, onKattai, onRaga }: Props) {
-  const [mode, setMode] = useState<Mode>('hear');
+export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
+  const [mode, setMode] = useState<Mode>(tab === 'Ear' ? 'hear' : 'sing');
   const [choice, setChoice] = useState<Choice>({ note: 'G3' });
   const [mystery, setMystery] = useState<SwaraId | null>(null);
   const [guess, setGuess] = useState<SwaraId | null>(null);
@@ -102,7 +103,7 @@ export function App({ nav, kattai, ragaId, onKattai, onRaga }: Props) {
     quiet();
     setMystery(null);
     setGuess(null);
-    setChoice({ note: 'S' });
+    setChoice(tab === 'Phrase' ? { prayoga: generatePhrase(raga) } : { note: 'S' });
     setTally({ right: 0, total: 0 });
     misses.current = {};
   }, [raga, kattai]);
@@ -137,22 +138,16 @@ export function App({ nav, kattai, ragaId, onKattai, onRaga }: Props) {
   };
 
   const select = (next: Choice) => { quiet(); setChoice(next); };
-  const switchMode = (next: Mode) => { quiet(); setMode(next); };
+  const backToListening = () => { quiet(); setMode('hear'); };
   const singMystery = () => { select({ note: mystery! }); setMode('sing'); };
 
-  const pad: string[] = mode === 'sing' ? [...swaras, "S'"] : POSITIONS;
+  const phrase = 'prayoga' in choice ? choice.prayoga : null;
+  const pad: string[] = POSITIONS;
   const chosen = 'note' in choice ? choice.note : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      {nav}
-      <Pickers kattai={kattai} ragaId={ragaId} onKattai={onKattai} onRaga={onRaga} />
-
-      <div className="grid grid-cols-2 gap-1 rounded-card bg-surface p-1">
-        {([['hear', 'Hear it → name it'], ['sing', 'See it → sing it']] as const).map(([m, text]) => (
-          <Button key={m} tone={mode === m ? 'accent' : 'plain'} aria-pressed={mode === m} onClick={() => switchMode(m)}>{text}</Button>
-        ))}
-      </div>
+    <main className="flex min-h-full flex-col gap-3 p-3">
+      {tab === 'Phrase' ? <RagaSelect ragaId={ragaId} onRaga={onRaga} /> : <Pickers kattai={kattai} ragaId={ragaId} onKattai={onKattai} onRaga={onRaga} />}
 
       <section className="relative min-h-56 flex-1 rounded-card bg-surface p-2">
         <div className="absolute inset-2"><PitchGraph raga={scale} saHz={saHz} target={target} attempt={attempt} frames={frames} /></div>
@@ -173,52 +168,51 @@ export function App({ nav, kattai, ragaId, onKattai, onRaga }: Props) {
         ) : singing ? 'Sing now…'
           : result === 'quiet' ? 'I did not hear enough. Sing a little longer or louder.'
           : result ? <Feedback score={result} />
-          : <>Sing <strong className="font-display text-2xl text-saffron">{chosen ? (swaras.includes(chosen as SwaraId) || chosen === "S'" ? chosen : positionName(chosen as SwaraId)) : 'the phrase'}</strong>{'prayoga' in choice && choice.prayoga.flavor ? ` · ${choice.prayoga.flavor}` : ''}</>)}
+          : phrase ? <span className="font-display text-2xl text-saffron">{phrase.notes.map((n) => n.note).join(' · ')}</span>
+          : <>Sing <strong className="font-display text-2xl text-saffron">{chosen && (swaras.includes(chosen as SwaraId) || chosen === "S'" ? chosen : positionName(chosen as SwaraId))}</strong></>)}
       </p>
 
-      {mode === 'sing' && raga.prayogas.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Prayogas">
-          {raga.prayogas.map((p) => (
-            <Button key={p.id} className="shrink-0 whitespace-nowrap" tone={'prayoga' in choice && choice.prayoga.id === p.id ? 'accent' : 'plain'} onClick={() => select({ prayoga: p })}>
-              {p.notes.map((n) => n.note).join(' ')}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      <div className="grid grid-cols-4 gap-2">
-        {pad.map((s) => {
-          const tone = mode === 'sing' ? (chosen === s ? 'accent' : 'plain')
-            : guess && s === mystery ? 'good' : guess === s ? 'primary' : 'plain';
-          return (
-            <Button key={s} tone={tone} className="font-display text-xl" disabled={mode === 'hear' && !mystery}
-              onClick={() => mode === 'sing' ? select({ note: s })
-                : guess ? play(holdContour(s as SwaraId, raga, 1.2)) : answer(s as SwaraId)}>
-              {mode === 'hear' ? positionName(s as SwaraId) : s}
-            </Button>
-          );
-        })}
-      </div>
-
-      {mode === 'hear' ? (
-        <div className="grid grid-cols-3 gap-2">
-          <Button onClick={() => play(holdContour('S', raga, 1.5))}>Hear Sa</Button>
-          <Button disabled={!mystery} onClick={() => play(holdContour(mystery!, raga, 1.8))}>Replay</Button>
-          <Button tone="primary" onClick={nextMystery}>{mystery ? 'Next' : 'Play'}</Button>
-          {guess && <Button className="col-span-3" onClick={singMystery}>Now sing {positionName(mystery!)}</Button>}
-        </div>
+      {tab === 'Phrase' ? (
+        <>
+          <div className="grid grid-cols-[3fr_2fr] gap-2">
+            <KattaiSelect kattai={kattai} onKattai={onKattai} />
+            <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Button onClick={() => select({ prayoga: generatePhrase(raga) })}>New phrase</Button>
+            <Button onClick={() => play(target!)}>Hear it</Button>
+            <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
+          </div>
+        </>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
-          <Button onClick={() => play(holdContour('S', raga, 1.5))}>Hear Sa</Button>
-          <Button onClick={() => play(target!)}>Hear it</Button>
-          <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
-        </div>
+        <>
+          {mode === 'hear' && (
+            <div className="grid grid-cols-4 gap-2">
+              {pad.map((s) => (
+                <Button key={s} tone={guess && s === mystery ? 'good' : guess === s ? 'primary' : 'plain'} className="font-display text-xl" disabled={!mystery}
+                  onClick={() => guess ? play(holdContour(s as SwaraId, raga, 1.2)) : answer(s as SwaraId)}>
+                  {positionName(s as SwaraId)}
+                </Button>
+              ))}
+            </div>
+          )}
+          {mode === 'hear' ? (
+            <div className="grid grid-cols-3 gap-2">
+              <Button onClick={() => play(holdContour('S', raga, 1.5))}>Hear Sa</Button>
+              <Button disabled={!mystery} onClick={() => play(holdContour(mystery!, raga, 1.8))}>Replay</Button>
+              <Button tone="primary" onClick={nextMystery}>{mystery ? 'Next' : 'Play'}</Button>
+              {guess && <Button className="col-span-3" onClick={singMystery}>Now sing {positionName(mystery!)}</Button>}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              <Button onClick={backToListening}>Back</Button>
+              <Button onClick={() => play(target!)}>Hear it</Button>
+              <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
+            </div>
+          )}
+          <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
+        </>
       )}
-
-      <div className="grid grid-cols-2 gap-2">
-        <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
-        <Button aria-pressed={mic.on} onClick={() => { if (mic.on) { quiet(); setLive(null); mic.stop(); } else void mic.start(); }}>{mic.on ? 'Mic on' : 'Mic off'}</Button>
-      </div>
       <p className="text-center text-sm text-muted">Use headphones so the mic hears only you.</p>
     </main>
   );

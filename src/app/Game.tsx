@@ -24,7 +24,7 @@ const hudOf = (s: GameState, cents: number | null) => {
   };
 };
 
-export function Game(p: { kattai: number; onBack: () => void }) {
+export function Game(p: { kattai: number }) {
   const saHz = KATTAIS[p.kattai].hz;
   const [phase, setPhase] = useState<Phase>('ready');
   const [best, setBest] = useState(() => loadBest());
@@ -73,11 +73,11 @@ export function Game(p: { kattai: number; onBack: () => void }) {
   };
 
   return (
-    <main className="relative mx-auto h-dvh min-h-128 max-w-md overflow-hidden sky">
+    <main className="relative h-full min-h-128 overflow-hidden sky">
       <div className="absolute inset-0"><FlappyCanvas game={game} onTick={tick} /></div>
 
       <header className="absolute inset-x-3 top-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2 tabular-nums">
-        <Button className="justify-self-start" onClick={p.onBack}>← Back</Button>
+        <span />
         <strong className="font-display text-5xl text-saffron" aria-label="Score" data-testid="score">{hud.score}</strong>
         <div className="justify-self-end text-right">
           <div className="text-clay" aria-label={`${hud.lives} lives left`} data-testid="lives">{'●'.repeat(hud.lives)}{'○'.repeat(LIVES - hud.lives)}</div>
@@ -93,7 +93,7 @@ export function Game(p: { kattai: number; onBack: () => void }) {
         </div>
       )}
 
-      <footer className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2">
+      <footer className="absolute inset-x-3 bottom-3 flex flex-col gap-2">
         <p className="min-h-7 text-center text-lg" aria-live="polite">{mic.error || (phase === 'playing' ? hud.hint : '')}</p>
         <div className="grid grid-cols-2 gap-2">
           <Button onClick={hearSa}>Hear Sa</Button>

@@ -1,23 +1,24 @@
 import { useState } from 'react';
-import { Button } from '../components/ui';
+import { BottomNav, type Tab } from '../components/BottomNav';
+import { Aalap } from './Aalap';
 import { App } from './App';
 import { Game } from './Game';
 
 /** Only one screen is mounted at a time, so leaving it releases its mic, drone and playback. */
 export function Root() {
-  const [screen, setScreen] = useState<'practice' | 'game'>('practice');
+  const [tab, setTab] = useState<Tab>('Ear');
   const [kattai, setKattai] = useState(0);
   const [ragaId, setRagaId] = useState('mohanam');
+  const shared = { kattai, ragaId, onKattai: setKattai, onRaga: setRagaId };
 
-  const nav = (
-    <nav className="grid grid-cols-2 gap-1 rounded-card bg-surface p-1">
-      {([['practice', 'Practice'], ['game', 'Sing Flight']] as const).map(([value, text]) => (
-        <Button key={value} tone={screen === value ? 'primary' : 'plain'} aria-current={screen === value ? 'page' : undefined} onClick={() => setScreen(value)}>{text}</Button>
-      ))}
-    </nav>
+  return (
+    <div className="mx-auto flex h-dvh max-w-md flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === 'Flight' ? <Game kattai={kattai} />
+          : tab === 'Aalap' ? <Aalap {...shared} />
+          : <App key={tab} tab={tab} {...shared} />}
+      </div>
+      <BottomNav tab={tab} onTab={setTab} />
+    </div>
   );
-
-  return screen === 'game'
-    ? <Game kattai={kattai} onBack={() => setScreen('practice')} />
-    : <App nav={nav} kattai={kattai} onKattai={setKattai} ragaId={ragaId} onRaga={setRagaId} />;
 }

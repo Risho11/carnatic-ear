@@ -4,11 +4,15 @@ import type { PitchFrame } from '../audio/pitch/types';
 import { octaveShift, type TracePoint } from '../exercises/spotter/scoring';
 import { readTheme } from '../styles/theme';
 import { audioContext } from '../audio/context';
+import type { Bloom } from '../exercises/aalap/transcribe';
+import { sparkle } from './sparkle';
 
 const WINDOW = 6; // seconds shown while idle
 const GUTTER = 36;
 
 export interface Attempt { start: number; trace: TracePoint[] }
+/** A finished take being replayed: `from`..`to` are seconds into the take, `startedAt` is on the audio clock. */
+export interface Playback { trace: TracePoint[]; from: number; to: number; startedAt: number }
 
 interface Props {
   raga: Raga;
@@ -16,9 +20,11 @@ interface Props {
   target: Contour | null;
   attempt: RefObject<Attempt | null>;
   frames: RefObject<PitchFrame[]>;
+  playback?: RefObject<Playback | null>;
+  blooms?: RefObject<Bloom[]>;
 }
 
-export function PitchGraph({ raga, saHz, target, attempt, frames }: Props) {
+export function PitchGraph({ raga, saHz, target, attempt, frames, playback, blooms }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -105,7 +111,13 @@ export function PitchGraph({ raga, saHz, target, attempt, frames }: Props) {
         g.globalAlpha = 1;
       }
 
-      const trace: TracePoint[] = current
+      const replay = playback?.current;
+      const head = replay ? replay.from + Math.min(replay.to - replay.from, Math.max(0, audioContext().currentTime - replay.startedAt)) : 0;
+      // Seconds to add to a point's t to get a fixed time, so sparkles travel with the line.
+      const origin = replay ? head - WINDOW : current ? 0 : now - WINDOW;
+      const trace: TracePoint[] = replay
+        ? replay.trace.filter((p) => p.t <= head && p.t >= head - WINDOW).map((p) => ({ t: p.t - origin, cents: p.cents }))
+        : current
         ? current.trace
         : frames.current.map((f) => ({ t: f.time - (now - WINDOW), cents: f.hz ? hzToCents(f.hz, saHz) : null }));
       // Draw an attempt beside its target; otherwise only move a voice that has left the graph.
@@ -125,10 +137,47 @@ export function PitchGraph({ raga, saHz, target, attempt, frames }: Props) {
         pen = true;
       }
       g.stroke();
+
+      // Sparkles scattered along the voice, and a bright point at its tip.
+      const colors = [c.saffron, c.ink, c.voice, c.good];
+      let mark = NaN, tip: TracePoint | undefined;
+      for (const p of trace) {
+        if (p.cents === null || p.t < 0) continue;
+        const key = Math.floor((p.t + origin) / 0.45);
+        if (key !== mark && !Number.isNaN(mark)) sparkle(g, x(p.t), y(p.cents - shift) + (key % 2 ? -13 : 14), 4 + (key % 3) * 2, colors[key % 4]);
+        mark = key;
+        tip = p;
+      }
+      for (const bloom of blooms?.current ?? []) {
+        const age = now - bloom.time;
+        const bx = x(bloom.time - origin);
+        if (replay || bx < GUTTER) continue;
+        const by = y(bloom.cents - shift);
+        const burst = Math.min(1, age / 0.9);
+        if (burst < 1) {
+          const count = bloom.strong ? 10 : 6, reach = (bloom.strong ? 46 : 28) * burst;
+          g.globalAlpha = 1 - burst * 0.7;
+          for (let i = 0; i < count; i++) {
+            const angle = (i / count) * 2 * Math.PI;
+            sparkle(g, bx + Math.cos(angle) * reach, by + Math.sin(angle) * reach, bloom.inRaga ? 7 : 4, bloom.inRaga ? colors[i % 4] : c.muted);
+          }
+          g.globalAlpha = 1;
+        }
+        sparkle(g, bx, by, bloom.strong ? 9 : 6, bloom.inRaga ? c.saffron : c.muted);
+      }
+      if (tip && tip.cents !== null) {
+        g.fillStyle = c.voice;
+        g.strokeStyle = c.ink;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x(tip.t), y(tip.cents - shift), 6, 0, 2 * Math.PI);
+        g.fill();
+        g.stroke();
+      }
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [raga, saHz, target, attempt, frames]);
+  }, [raga, saHz, target, attempt, frames, playback, blooms]);
 
   return <canvas ref={ref} className="h-full w-full" role="img" aria-label="Your pitch against the swara lines" />;
 }
