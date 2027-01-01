@@ -32,3 +32,9 @@ export function scoreAttempt(trace: TracePoint[], target: Contour): Score | null
   }
   return best;
 }
+
+/** Cents to subtract so a voice singing whole octaves away from `centre` is drawn next to it. */
+export function octaveShift(trace: TracePoint[], centre: number): number {
+  const voiced = trace.flatMap((p) => (p.cents === null ? [] : [p.cents])).sort((a, b) => a - b);
+  return voiced.length ? 1200 * Math.round((voiced[voiced.length >> 1] - centre) / 1200) : 0;
+}

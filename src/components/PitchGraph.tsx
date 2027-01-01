@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { hzToCents, noteCents, ragaSwaras, label, type Contour, type Raga } from '../theory';
 import type { PitchFrame } from '../audio/pitch/types';
-import type { TracePoint } from '../exercises/spotter/scoring';
+import { octaveShift, type TracePoint } from '../exercises/spotter/scoring';
 import { readTheme } from '../styles/theme';
 import { audioContext } from '../audio/context';
 
@@ -108,6 +108,12 @@ export function PitchGraph({ raga, saHz, target, attempt, frames }: Props) {
       const trace: TracePoint[] = current
         ? current.trace
         : frames.current.map((f) => ({ t: f.time - (now - WINDOW), cents: f.hz ? hzToCents(f.hz, saHz) : null }));
+      // Draw an attempt beside its target; otherwise only move a voice that has left the graph.
+      const middle = targetCents.length ? [...targetCents].sort((a, b) => a - b)[targetCents.length >> 1] : 600;
+      const recent = current ? trace : trace.slice(-60);
+      let shift = octaveShift(recent, middle);
+      if (!current && octaveShift(recent, (low + high) / 2) === 0) shift = 0;
+
       g.strokeStyle = c.voice;
       g.lineWidth = 3;
       g.lineCap = g.lineJoin = 'round';
@@ -115,7 +121,7 @@ export function PitchGraph({ raga, saHz, target, attempt, frames }: Props) {
       let pen = false;
       for (const p of trace) {
         if (p.cents === null || p.t < 0) { pen = false; continue; }
-        if (pen) g.lineTo(x(p.t), y(p.cents)); else g.moveTo(x(p.t), y(p.cents));
+        if (pen) g.lineTo(x(p.t), y(p.cents - shift)); else g.moveTo(x(p.t), y(p.cents - shift));
         pen = true;
       }
       g.stroke();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createYin } from '../src/audio/pitch/yin';
 import { pickSwara } from '../src/exercises/spotter/identify';
-import { scoreAttempt } from '../src/exercises/spotter/scoring';
+import { octaveShift, scoreAttempt } from '../src/exercises/spotter/scoring';
 import { POSITIONS, RAGAS, RATIOS, holdContour, melakarta, nearestSwara, parseNote, ragaSwaras, renderContour } from '../src/theory';
 
 const tone = (hz: number, sr = 48000) =>
@@ -58,6 +58,11 @@ describe('spotter', () => {
   it('accepts the right swara in another octave', () => expect(scoreAttempt(sing(g3 - 1200), target)!.percent).toBeGreaterThan(90));
   it('rejects a neighbouring swara', () => expect(scoreAttempt(sing(g3 - 182), target)!.percent).toBe(0));
   it('reports too little singing', () => expect(scoreAttempt(sing(g3).slice(0, 5), target)).toBeNull());
+  it('brings another octave next to the target', () => {
+    expect(octaveShift(sing(g3 + 1200), g3)).toBe(1200);
+    expect(octaveShift(sing(g3 - 1200), g3)).toBe(-1200);
+    expect(octaveShift(sing(g3 + 40), g3)).toBe(0);
+  });
   it('does not repeat the previous question', () => {
     for (let i = 0; i < 20; i++) expect(pickSwara(['S', 'G3'], {}, 'S')).toBe('G3');
   });
