@@ -39,7 +39,8 @@ function shape(tag: GamakaTag, t: number, length: number, target: number, from: 
   switch (tag) {
     case 'kampita': { // one quick dip and back, shaped after measurements of a sung reference
       const x = (t - KAMPITA_ONSET) / KAMPITA_CYCLE;
-      if (x <= 0 || x >= 1) return target;
+      if (x <= 0) return from === below ? target : from + (target - from) * ease(t / KAMPITA_ONSET); // glide in
+      if (x >= 1) return target;
       return target - Math.min(90, target - below) * (1 - Math.cos(2 * Math.PI * x)) / 2;
     }
     case 'jaru': return from + (target - from) * ease(t / (length * 0.5));

@@ -42,6 +42,7 @@ export function PitchGraph({ raga, saHz, target, attempt, frames, playback, bloo
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth, h = canvas.clientHeight;
       const pw = Math.round(w * ratio), ph = Math.round(h * ratio);
+      if (!pw || !ph) return; // hidden
       const y = (cents: number) => h - ((cents - low) / (high - low)) * h;
       if (canvas.width !== pw || canvas.height !== ph || grid.width !== pw || grid.height !== ph) {
         canvas.width = grid.width = pw;

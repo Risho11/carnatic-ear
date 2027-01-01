@@ -4,7 +4,7 @@ import type { PitchFrame } from '../audio/pitch/types';
 import { createTanpura } from '../audio/synth/tanpura';
 import { playContour } from '../audio/synth/voice';
 import { PitchGraph, type Attempt } from '../components/PitchGraph';
-import { KattaiSelect, Pickers, RagaSelect } from '../components/Pickers';
+import { KattaiSlider, Pickers, RagaSelect } from '../components/Pickers';
 import { generatePhrase } from '../exercises/phrase/generate';
 import { Button } from '../components/ui';
 import { pickSwara, type Misses } from '../exercises/spotter/identify';
@@ -174,12 +174,12 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga }: Props) {
 
       {tab === 'Phrase' ? (
         <>
-          <div className="grid grid-cols-[3fr_2fr] gap-2">
-            <KattaiSelect kattai={kattai} onKattai={onKattai} />
+          <div className="grid grid-cols-[1fr_auto] gap-2">
+            <KattaiSlider kattai={kattai} onKattai={onKattai} />
             <Button aria-pressed={droneOn} onClick={() => { audioContext(); setDroneOn(!droneOn); }}>{droneOn ? 'Drone on' : 'Drone off'}</Button>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Button onClick={() => select({ prayoga: generatePhrase(raga) })}>New phrase</Button>
+            <Button onClick={() => select({ prayoga: generatePhrase(raga) })}>New</Button>
             <Button onClick={() => play(target!)}>Hear it</Button>
             <Button tone="primary" disabled={singing} onClick={sing}>{singing ? 'Listening' : 'Sing'}</Button>
           </div>
