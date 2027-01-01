@@ -81,9 +81,8 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
 
   const target: Contour | null = useMemo(() => {
     if (mode === 'hear') return guess && mystery ? holdContour(mystery, raga) : null;
-    // Two swaras to a beat, so phrases sit on the thalam.
     if ('note' in choice) return holdContour(choice.note, raga);
-    const fast = atSpeed(choice.prayoga, speed, beatSeconds / 2);
+    const fast = atSpeed(choice.prayoga, speed, beatSeconds);
     return renderContour(fast.phrase, raga, fast.unit);
   }, [mode, choice, raga, guess, mystery, beatSeconds, speed]);
 
@@ -218,7 +217,7 @@ export function App({ tab, kattai, ragaId, onKattai, onRaga, tala: talaSettings 
         ) : singing ? (tab === 'Phrase' ? 'Count in, then sing on 1.' : 'Sing now…')
           : result === 'quiet' ? 'I did not hear enough. Sing a little longer or louder.'
           : result ? <Feedback score={result} />
-          : phrase ? <Notation groups={notation(phrase, tala)} />
+          : phrase ? <Notation groups={notation(phrase, tala, speed)} />
           : <>Sing <strong className="font-display text-2xl text-saffron">{chosen && (swaras.includes(chosen as SwaraId) || chosen === "S'" ? chosen : positionName(chosen as SwaraId))}</strong></>)}
       </p>
 

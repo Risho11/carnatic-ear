@@ -71,8 +71,8 @@ describe('generated phrases', () => {
         const phrase = generatePhrase(raga, cycle, random).notes;
         // Everything before the landing note fills the cycle exactly, and longer notes start on a beat.
         let at = 0;
-        for (const n of phrase.slice(0, -1)) { if (n.beats > 1) expect(at % 2).toBe(0); at += n.beats; }
-        expect(at).toBe(cycle * 2);
+        for (const n of phrase.slice(0, -1)) { at += n.beats; }
+        expect(at).toBe(cycle);
         const notes = phrase.map((n) => parseNote(n.note));
         expect(['S', ...raga.nyasaSwaras, 'G2', 'G3', 'P']).toContain(notes.at(-1)!.swara);
         expect(notes.length).toBeGreaterThanOrEqual(4);
@@ -87,25 +87,23 @@ describe('phrase speeds', () => {
   it('repeats the phrase to fill the same cycle at 2nd and 3rd speed', () => {
     const phrase = generatePhrase(RAGAS[0], 8);
     const seconds = (speed: number) => {
-      const { phrase: p, unit } = atSpeed(phrase, speed, 0.375);
+      const { phrase: p, unit } = atSpeed(phrase, speed, 0.75);
       return { all: p.notes.reduce((a, n) => a + n.beats * unit, 0), count: p.notes.length };
     };
     for (const speed of SPEEDS) {
       expect(seconds(speed).all).toBeCloseTo(seconds(1).all);
       expect(seconds(speed).count).toBe((phrase.notes.length - 1) * speed + 1);
-      if (speed > 1) expect(atSpeed(phrase, speed, 0.375).phrase.notes.some((n) => n.gamaka === 'kampita')).toBe(false);
+      if (speed > 1) expect(atSpeed(phrase, speed, 0.75).phrase.notes.some((n) => n.gamaka === 'kampita')).toBe(false);
     }
   });
 });
 
 describe('phrase notation', () => {
-  it('writes letters without variety numbers, barred by the thalam', () => {
-    const phrase = { id: 'x', notes: [
-      { note: 'S', beats: 2 }, { note: 'R2', beats: 1 }, { note: 'G3', beats: 1 }, { note: 'P', beats: 4 },
-      { note: 'D2', beats: 4 }, { note: 'P', beats: 2 }, { note: 'G3', beats: 2 }, { note: "S'", beats: 4 },
-    ] };
-    const adi = { id: 'adi', name: 'Adi', beats: ['clap', 'little', 'ring', 'middle', 'clap', 'wave', 'clap', 'wave'] as const };
-    expect(notation(phrase, { ...adi, beats: [...adi.beats] }).map((g) => g.replaceAll('\u2003', '  ')))
-      .toEqual(['S ,  R G  P ,  , ,', 'D ,  , ,', 'P ,  G ,', "S'"]);
+  it('has one swara per beat at 1st speed and two at 2nd, barred 4 | 2 | 2', () => {
+    const notes = ['S', 'R2', 'G3', 'M1', 'P', 'D2', 'N3', "S'", "S'"].map((note, i) => ({ note, beats: i === 8 ? 2 : 1 }));
+    const phrase = { id: 'x', notes };
+    expect(notation(phrase, TALAS[0])).toEqual(['S R G M', 'P D', "N S'", "S'"]);
+    expect(notation(phrase, TALAS[0], 2).map((g) => g.replaceAll('\u2003', ' ')))
+      .toEqual(["S R G M P D N S'", 'S R G M', "P D N S'", "S'"]);
   });
 });
